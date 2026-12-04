@@ -117,6 +117,9 @@ const app = createApp({
   ...(env.PUBLIC_ADMISSIONS_WEB_ORIGIN
     ? { publicAdmissionsWebOrigin: env.PUBLIC_ADMISSIONS_WEB_ORIGIN }
     : {}),
+  dbCheck: async () => {
+    await database.db.execute(sql`select 1`);
+  },
 });
 
 const server = app.listen(env.PORT, () => {

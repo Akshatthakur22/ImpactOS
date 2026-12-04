@@ -48,6 +48,13 @@ function translateError(error: unknown): never {
     if (error.code === "GUARDIAN_ALREADY_LINKED") {
       throw new ParentError(409, error.code, "This guardian already has an account.");
     }
+    if (error.code === "CONSENT_REQUIRED") {
+      throw new ParentError(
+        403,
+        error.code,
+        "Parental consent is required to process student records.",
+      );
+    }
   }
   if (typeof error === "object" && error !== null && "code" in error && error.code === "23505") {
     throw new ParentError(409, "EMAIL_IN_USE", "This email already belongs to an account.");
@@ -98,7 +105,20 @@ export function createParentsService(repository: ParentRepository) {
       }
     },
 
-    async redeemGuardianInvite(input: RedeemGuardianInviteRequest) {
+    async redeemGuardianInvite(
+      input: RedeemGuardianInviteRequest & {
+        ipAddress?: string | null;
+        userAgent?: string | null;
+      },
+    ) {
+      if (!input.consent || input.consent.accepted !== true) {
+        throw new ParentError(
+          400,
+          "CONSENT_REQUIRED",
+          "Affirmative consent is required to process student data.",
+        );
+      }
+
       const tokenHash = hashInvite(input.token);
       const now = new Date();
       const invite = await repository.inspectInvite(tokenHash, now);
@@ -140,6 +160,9 @@ export function createParentsService(repository: ParentRepository) {
           now,
           ...(existingUserId ? { existingUserId } : {}),
           ...(passwordHash ? { passwordHash } : {}),
+          consent: input.consent,
+          ipAddress: input.ipAddress ?? null,
+          userAgent: input.userAgent ?? null,
         });
       } catch (error) {
         translateError(error);
@@ -169,6 +192,13 @@ export function createParentsService(repository: ParentRepository) {
           "The linked academy record was not found.",
         );
       }
+      if (!(await repository.hasConsent(academyId, userId, studentId))) {
+        throw new ParentError(
+          403,
+          "CONSENT_REQUIRED",
+          "Parental consent is required to process student records.",
+        );
+      }
       return (await repository.listStudentAttendance(academyId, userId, studentId)).map(
         (record) => ({
           ...record,
@@ -185,8 +215,27 @@ export function createParentsService(repository: ParentRepository) {
           "The linked academy record was not found.",
         );
       }
+      if (!(await repository.hasConsent(academyId, userId, studentId))) {
+        throw new ParentError(
+          403,
+          "CONSENT_REQUIRED",
+          "Parental consent is required to process student records.",
+        );
+      }
       try {
         return await repository.listStudentProgress(academyId, userId, studentId);
+      } catch (error) {
+        translateError(error);
+      }
+    },
+
+    async listConsents(academyId: string, userId: string) {
+      return repository.listConsents(academyId, userId);
+    },
+
+    async withdrawConsent(input: { academyId: string; userId: string; studentId: string }) {
+      try {
+        return await repository.withdrawConsent({ ...input, now: new Date() });
       } catch (error) {
         translateError(error);
       }

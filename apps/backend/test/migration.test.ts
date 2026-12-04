@@ -41,6 +41,7 @@ describe("foundation migration", () => {
         "students",
         "guardians",
         "guardian_invites",
+        "guardian_consents",
         "student_guardians",
         "enrollments",
         "coach_profiles",

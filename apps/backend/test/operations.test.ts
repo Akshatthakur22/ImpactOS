@@ -175,7 +175,7 @@ describe("Phase 1 operations API", () => {
     expect(session.status).toBe(201);
 
     const coachSessions = await request(app)
-      .get("/api/v1/coach/me/sessions")
+      .get("/api/v1/coach/me/sessions?from=2026-10-19T00:00:00.000Z&to=2026-10-20T00:00:00.000Z")
       .set("Authorization", "Bearer coach-token");
     expect(coachSessions.status).toBe(200);
     expect(coachSessions.body.data.sessions).toHaveLength(1);

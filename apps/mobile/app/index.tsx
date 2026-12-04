@@ -70,6 +70,7 @@ export default function IndexScreen() {
   const [screen, setScreen] = useState<"login" | "parent-invite">("login");
   const [inviteToken, setInviteToken] = useState("");
   const [invitePassword, setInvitePassword] = useState("");
+  const [consentAccepted, setConsentAccepted] = useState(false);
   const [inviteBusy, setInviteBusy] = useState(false);
   const [inviteNotice, setInviteNotice] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
@@ -130,9 +131,17 @@ export default function IndexScreen() {
     setInviteNotice(null);
     setInviteBusy(true);
     try {
+      if (!consentAccepted) {
+        setError("Affirmative guardian consent is required to process student data.");
+        return;
+      }
       const input = RedeemGuardianInviteRequestSchema.parse({
         token: inviteToken.trim(),
         password: invitePassword,
+        consent: {
+          policyVersion: "2026.1",
+          accepted: true,
+        },
       });
       const response = await mobileFetch("/parent-invites/redeem", {
         method: "POST",
@@ -147,6 +156,7 @@ export default function IndexScreen() {
       setPassword("");
       setInviteToken("");
       setInvitePassword("");
+      setConsentAccepted(false);
       setScreen("login");
       setInviteNotice(
         `Parent access is ready for ${result.email}. Sign in with the password you entered.`,
@@ -297,6 +307,20 @@ export default function IndexScreen() {
                 style={styles.input}
                 value={invitePassword}
               />
+              <Pressable
+                accessibilityRole="checkbox"
+                accessibilityState={{ checked: consentAccepted }}
+                onPress={() => setConsentAccepted(!consentAccepted)}
+                style={styles.consentRow}
+              >
+                <View style={[styles.checkbox, consentAccepted && styles.checkboxChecked]}>
+                  {consentAccepted ? <Text style={styles.checkmark}>✓</Text> : null}
+                </View>
+                <Text style={styles.consentText}>
+                  I confirm I am the parent/lawful guardian and grant affirmative consent to store
+                  and process minor student data for academy operations.
+                </Text>
+              </Pressable>
               {error ? (
                 <Text accessibilityRole="alert" style={styles.error}>
                   {error}
@@ -304,12 +328,20 @@ export default function IndexScreen() {
               ) : null}
               <Pressable
                 accessibilityRole="button"
-                disabled={inviteBusy || inviteToken.length < 32 || invitePassword.length < 14}
+                disabled={
+                  inviteBusy ||
+                  inviteToken.length < 32 ||
+                  invitePassword.length < 14 ||
+                  !consentAccepted
+                }
                 onPress={() => void handleRedeemInvite()}
                 style={({ pressed }) => [
                   styles.submit,
                   pressed && styles.submitPressed,
-                  (inviteBusy || inviteToken.length < 32 || invitePassword.length < 14) &&
+                  (inviteBusy ||
+                    inviteToken.length < 32 ||
+                    invitePassword.length < 14 ||
+                    !consentAccepted) &&
                     styles.submitDisabled,
                 ]}
               >
@@ -322,6 +354,7 @@ export default function IndexScreen() {
                 style={styles.backLink}
                 onPress={() => {
                   setScreen("login");
+                  setConsentAccepted(false);
                   setError(null);
                 }}
               >
@@ -532,4 +565,35 @@ const styles = StyleSheet.create({
   noteCard: { marginTop: 14, borderRadius: 18, backgroundColor: "#eaf2f0", padding: 18 },
   noteTitle: { color: "#205953", fontSize: 13, fontWeight: "700" },
   noteBody: { marginTop: 6, color: "#536b68", fontSize: 12, lineHeight: 19 },
+  consentRow: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    marginVertical: 12,
+    gap: 10,
+  },
+  checkbox: {
+    width: 20,
+    height: 20,
+    borderRadius: 5,
+    borderWidth: 1.5,
+    borderColor: "#99a4ad",
+    alignItems: "center",
+    justifyContent: "center",
+    marginTop: 2,
+  },
+  checkboxChecked: {
+    backgroundColor: "#176e67",
+    borderColor: "#176e67",
+  },
+  checkmark: {
+    color: "#ffffff",
+    fontSize: 12,
+    fontWeight: "700",
+  },
+  consentText: {
+    flex: 1,
+    color: "#4a5568",
+    fontSize: 12,
+    lineHeight: 18,
+  },
 });

@@ -6,7 +6,7 @@ import {
 import { z } from "zod";
 import type { SportDeskAuthService } from "../auth/auth.service.js";
 import { AuthError } from "../auth/auth.service.js";
-import { authenticatedUser, requireAnyPermission, requirePermission } from "../auth/authorization.js";
+import { authenticatedUser, requireAnyPermission } from "../auth/authorization.js";
 import type { SportDeskProgressService } from "./progress.service.js";
 import type { SportDeskPushService } from "../push/push.service.js";
 

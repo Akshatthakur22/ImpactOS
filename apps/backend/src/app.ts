@@ -58,6 +58,8 @@ export type AppOptions = {
   trustProxyHops?: number;
   publicAdmissionsAcademyId?: string;
   publicAdmissionsWebOrigin?: string;
+  dbCheck?: () => Promise<boolean | void>;
+  dbCheckTimeoutMs?: number;
 };
 
 export function createApp(options: AppOptions): Express {
@@ -105,13 +107,52 @@ export function createApp(options: AppOptions): Express {
     next();
   });
 
-  app.get("/health", (_request, response) => {
+  app.get("/health/live", (_request, response) => {
     response.status(200).json({
       status: "ok",
       service: "sportdesk-api",
-      version: "0.1.0",
     });
   });
+
+  const readinessHandler = async (_request: express.Request, response: express.Response) => {
+    if (!options.dbCheck) {
+      response.status(200).json({
+        status: "ok",
+        service: "sportdesk-api",
+        version: "0.1.0",
+      });
+      return;
+    }
+
+    const timeoutMs = options.dbCheckTimeoutMs ?? 2000;
+    let timer: NodeJS.Timeout | undefined;
+
+    try {
+      const timeoutPromise = new Promise<never>((_, reject) => {
+        timer = setTimeout(() => {
+          reject(new Error("DB_CHECK_TIMEOUT"));
+        }, timeoutMs);
+      });
+
+      await Promise.race([options.dbCheck(), timeoutPromise]);
+      clearTimeout(timer);
+
+      response.status(200).json({
+        status: "ok",
+        service: "sportdesk-api",
+        version: "0.1.0",
+      });
+    } catch {
+      if (timer) clearTimeout(timer);
+      response.status(503).json({
+        status: "unavailable",
+        service: "sportdesk-api",
+      });
+    }
+  };
+
+  app.get("/health/ready", readinessHandler);
+  app.get("/health", readinessHandler);
 
   const loginLimiter = rateLimit({
     windowMs: 15 * 60 * 1000,

@@ -581,6 +581,10 @@ export const studentGuardians = pgTable(
     guardianId: uuid("guardian_id").notNull(),
     relationship: varchar("relationship", { length: 40 }).notNull(),
     isPrimary: boolean("is_primary").notNull().default(false),
+    consentStatus: varchar("consent_status", { length: 20 }).notNull().default("pending"),
+    consentUpdatedAt: timestamp("consent_updated_at", { withTimezone: true, mode: "date" })
+      .notNull()
+      .defaultNow(),
     createdAt: timestamp("created_at", { withTimezone: true, mode: "date" }).notNull().defaultNow(),
   },
   (table) => [
@@ -597,6 +601,50 @@ export const studentGuardians = pgTable(
     }).onDelete("restrict"),
     index("student_guardians_academy_student_idx").on(table.academyId, table.studentId),
     index("student_guardians_guardian_idx").on(table.guardianId),
+  ],
+);
+
+export const guardianConsents = pgTable(
+  "guardian_consents",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    academyId: uuid("academy_id")
+      .notNull()
+      .references(() => academies.id, { onDelete: "restrict" }),
+    guardianId: uuid("guardian_id").notNull(),
+    studentId: uuid("student_id").notNull(),
+    userId: uuid("user_id"),
+    consentType: varchar("consent_type", { length: 50 })
+      .notNull()
+      .default("dpdp_minor_data_processing"),
+    policyVersion: varchar("policy_version", { length: 50 }).notNull(),
+    status: varchar("status", { length: 20 }).notNull().default("granted"),
+    ipAddress: varchar("ip_address", { length: 45 }),
+    userAgent: varchar("user_agent", { length: 255 }),
+    grantedAt: timestamp("granted_at", { withTimezone: true, mode: "date" }).notNull().defaultNow(),
+    revokedAt: timestamp("revoked_at", { withTimezone: true, mode: "date" }),
+    createdAt: timestamp("created_at", { withTimezone: true, mode: "date" }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true, mode: "date" }).notNull().defaultNow(),
+  },
+  (table) => [
+    index("guardian_consents_academy_idx").on(table.academyId),
+    index("guardian_consents_student_idx").on(table.studentId),
+    index("guardian_consents_guardian_idx").on(table.guardianId),
+    foreignKey({
+      name: "guardian_consents_guardian_academy_fk",
+      columns: [table.guardianId, table.academyId],
+      foreignColumns: [guardians.id, guardians.academyId],
+    }).onDelete("restrict"),
+    foreignKey({
+      name: "guardian_consents_student_academy_fk",
+      columns: [table.studentId, table.academyId],
+      foreignColumns: [students.id, students.academyId],
+    }).onDelete("restrict"),
+    foreignKey({
+      name: "guardian_consents_user_academy_fk",
+      columns: [table.userId, table.academyId],
+      foreignColumns: [users.id, users.academyId],
+    }).onDelete("restrict"),
   ],
 );
 

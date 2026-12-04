@@ -511,9 +511,33 @@ export const GuardianInviteSchema = z.object({
 });
 export type GuardianInvite = z.infer<typeof GuardianInviteSchema>;
 
+export const GuardianConsentStatusSchema = z.enum(["pending", "granted", "revoked"]);
+export type GuardianConsentStatus = z.infer<typeof GuardianConsentStatusSchema>;
+
+export const GuardianConsentInputSchema = z.object({
+  policyVersion: z.string().trim().min(1).max(50),
+  accepted: z.literal(true, {
+    errorMap: () => ({ message: "Affirmative consent is required to process student data." }),
+  }),
+});
+export type GuardianConsentInput = z.infer<typeof GuardianConsentInputSchema>;
+
+export const GuardianConsentRecordSchema = z.object({
+  id: z.string().uuid(),
+  studentId: z.string().uuid(),
+  studentName: z.string(),
+  policyVersion: z.string(),
+  consentType: z.string(),
+  status: GuardianConsentStatusSchema,
+  grantedAt: z.string().datetime(),
+  revokedAt: z.string().datetime().nullable(),
+});
+export type GuardianConsentRecord = z.infer<typeof GuardianConsentRecordSchema>;
+
 export const RedeemGuardianInviteRequestSchema = z.object({
   token: z.string().min(32).max(128),
   password: z.string().min(14).max(256),
+  consent: GuardianConsentInputSchema,
 });
 export type RedeemGuardianInviteRequest = z.infer<typeof RedeemGuardianInviteRequestSchema>;
 
@@ -526,6 +550,7 @@ export const ParentStudentSchema = z.object({
   lastName: z.string().min(1),
   status: StudentStatusSchema,
   batchNames: z.array(z.string().min(1)),
+  consentStatus: GuardianConsentStatusSchema.optional(),
 });
 export type ParentStudent = z.infer<typeof ParentStudentSchema>;
 

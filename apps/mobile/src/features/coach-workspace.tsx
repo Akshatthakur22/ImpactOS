@@ -41,7 +41,7 @@ import {
   removeQueuedAttendance,
   type QueuedAttendance,
 } from "@/lib/attendance-queue";
-import { colors, radii, shadows, spacing, typography } from "@/lib/theme";
+import { colors, radii, spacing, typography } from "@/lib/theme";
 import { Card, Button, Badge } from "@/components/ui";
 
 // -------------------------------------------------------------
@@ -1208,6 +1208,19 @@ export function CoachWorkspace({
           </Card>
 
           {/* Past Observations History */}
+          {studentHistory?.attendance?.length ? (
+            <View style={styles.sectionWrap}>
+              <Text style={styles.sectionTitle}>Recent Attendance</Text>
+              <Card style={styles.historyCard}>
+                <Text style={styles.historyPerf}>
+                  Total: {studentHistory.attendance.length} sessions (
+                  {studentHistory.attendance.filter((a) => a.status === "present").length} present,{" "}
+                  {studentHistory.attendance.filter((a) => a.status === "absent").length} absent)
+                </Text>
+              </Card>
+            </View>
+          ) : null}
+
           <View style={styles.sectionWrap}>
             <Text style={styles.sectionTitle}>Observation History</Text>
             {studentFeedbackLoading ? (

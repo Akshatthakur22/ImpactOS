@@ -141,6 +141,13 @@
       "when": 1792517300480,
       "tag": "0019_coach_profile_details",
       "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1793022096754,
+      "tag": "0020_guardian_consent",
+      "breakpoints": true
     }
   ]
 }

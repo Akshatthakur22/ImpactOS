@@ -178,7 +178,11 @@ describe("parent access", () => {
 
     const firstRedeem = await request(app)
       .post("/api/v1/parent-invites/redeem")
-      .send({ token: firstInvite.body.data.token, password: "safe-parent-password-2026" });
+      .send({
+        token: firstInvite.body.data.token,
+        password: "safe-parent-password-2026",
+        consent: { policyVersion: "2026.1", accepted: true },
+      });
     expect(firstRedeem.status).toBe(200);
     expect(firstRedeem.body.data.email).toBe("parent@example.test");
 
@@ -203,7 +207,11 @@ describe("parent access", () => {
     expect(secondInvite.status).toBe(201);
     const secondRedeem = await request(app)
       .post("/api/v1/parent-invites/redeem")
-      .send({ token: secondInvite.body.data.token, password: "safe-parent-password-2026" });
+      .send({
+        token: secondInvite.body.data.token,
+        password: "safe-parent-password-2026",
+        consent: { policyVersion: "2026.1", accepted: true },
+      });
     expect(secondRedeem.status).toBe(200);
 
     const linkedChildren = await request(app)
@@ -302,7 +310,91 @@ describe("parent access", () => {
 
     const replay = await request(app)
       .post("/api/v1/parent-invites/redeem")
-      .send({ token: firstInvite.body.data.token, password: "safe-parent-password-2026" });
+      .send({
+        token: firstInvite.body.data.token,
+        password: "safe-parent-password-2026",
+        consent: { policyVersion: "2026.1", accepted: true },
+      });
     expect(replay.status).toBe(400);
+
+    // Consent Audit & Enforcement Tests
+    // 1. Parent retrieves their consent records
+    const consentsResponse = await request(app)
+      .get("/api/v1/parent/me/consents")
+      .set("Authorization", "Bearer parent-token");
+    expect(consentsResponse.status).toBe(200);
+    expect(consentsResponse.body.data.consents.length).toBeGreaterThanOrEqual(1);
+    expect(consentsResponse.body.data.consents[0]).toMatchObject({
+      policyVersion: "2026.1",
+      consentType: "dpdp_minor_data_processing",
+      status: "granted",
+    });
+
+    // 2. Unauthorized roles (owner/coach) cannot view parent consent records
+    const coachConsentAccess = await request(app)
+      .get("/api/v1/parent/me/consents")
+      .set("Authorization", "Bearer owner-token");
+    expect(coachConsentAccess.status).toBe(403);
+
+    // 3. Parent withdraws consent for firstStudentId
+    const withdrawResponse = await request(app)
+      .post(`/api/v1/parent/students/${firstStudentId}/consent/withdraw`)
+      .set("Authorization", "Bearer parent-token");
+    expect(withdrawResponse.status).toBe(200);
+    expect(withdrawResponse.body.data.withdrawn).toBe(true);
+
+    // 4. Access to attendance and progress for firstStudentId is now blocked
+    const attendanceAfterWithdrawal = await request(app)
+      .get(`/api/v1/parent/students/${firstStudentId}/attendance`)
+      .set("Authorization", "Bearer parent-token");
+    expect(attendanceAfterWithdrawal.status).toBe(403);
+
+    const progressAfterWithdrawal = await request(app)
+      .get(`/api/v1/parent/students/${firstStudentId}/progress`)
+      .set("Authorization", "Bearer parent-token");
+    expect(progressAfterWithdrawal.status).toBe(403);
+
+    // 5. Consent for secondStudentId remains active
+    const secondAttendance = await request(app)
+      .get(`/api/v1/parent/students/${secondStudentId}/attendance`)
+      .set("Authorization", "Bearer parent-token");
+    expect(secondAttendance.status).toBe(200);
+  });
+
+  it("rejects invite redemption without affirmative consent or with expired tokens", async () => {
+    // Generate an invite for unlinkedGuardianId
+    const invite = await request(app)
+      .post(`/api/v1/guardians/${unlinkedGuardianId}/invites`)
+      .set("Authorization", "Bearer owner-token")
+      .send({});
+    expect(invite.status).toBe(201);
+    const token = invite.body.data.token;
+
+    // Missing consent object
+    const missingConsent = await request(app)
+      .post("/api/v1/parent-invites/redeem")
+      .send({ token, password: "safe-parent-password-2026" });
+    expect(missingConsent.status).toBe(400);
+
+    // Rejected / false consent
+    const rejectedConsent = await request(app)
+      .post("/api/v1/parent-invites/redeem")
+      .send({
+        token,
+        password: "safe-parent-password-2026",
+        consent: { policyVersion: "2026.1", accepted: false },
+      });
+    expect(rejectedConsent.status).toBe(400);
+
+    // Expired invitation
+    await client.query("UPDATE guardian_invites SET expires_at = now() - interval '1 hour'");
+    const expiredRedeem = await request(app)
+      .post("/api/v1/parent-invites/redeem")
+      .send({
+        token,
+        password: "safe-parent-password-2026",
+        consent: { policyVersion: "2026.1", accepted: true },
+      });
+    expect(expiredRedeem.status).toBe(400);
   });
 });

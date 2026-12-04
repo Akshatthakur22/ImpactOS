@@ -10,6 +10,7 @@ import {
   batches,
   guardianInvites,
   guardians,
+  guardianConsents,
   enrollments,
   students,
   studentGuardians,
@@ -25,7 +26,8 @@ export class ParentRepositoryError extends Error {
       | "GUARDIAN_ALREADY_LINKED"
       | "INVALID_INVITE"
       | "EMAIL_IN_USE"
-      | "STUDENT_NOT_LINKED",
+      | "STUDENT_NOT_LINKED"
+      | "CONSENT_REQUIRED",
   ) {
     super(code);
     this.name = "ParentRepositoryError";
@@ -201,6 +203,12 @@ export function createParentRepository(db: Database) {
       now: Date;
       existingUserId?: string;
       passwordHash?: string;
+      consent: {
+        policyVersion: string;
+        accepted: boolean;
+      };
+      ipAddress?: string | null;
+      userAgent?: string | null;
     }) {
       return db.transaction(async (tx) => {
         const [invite] = await tx
@@ -286,6 +294,45 @@ export function createParentRepository(db: Database) {
           .update(guardianInvites)
           .set({ redeemedAt: input.now })
           .where(eq(guardianInvites.id, invite.id));
+
+        const links = await tx
+          .select({
+            id: studentGuardians.id,
+            studentId: studentGuardians.studentId,
+          })
+          .from(studentGuardians)
+          .where(
+            and(
+              eq(studentGuardians.guardianId, guardian.id),
+              eq(studentGuardians.academyId, invite.academyId),
+            ),
+          );
+
+        for (const link of links) {
+          await tx
+            .update(studentGuardians)
+            .set({
+              consentStatus: "granted",
+              consentUpdatedAt: input.now,
+            })
+            .where(eq(studentGuardians.id, link.id));
+
+          await tx.insert(guardianConsents).values({
+            academyId: invite.academyId,
+            guardianId: guardian.id,
+            studentId: link.studentId,
+            userId,
+            consentType: "dpdp_minor_data_processing",
+            policyVersion: input.consent.policyVersion,
+            status: "granted",
+            ipAddress: input.ipAddress ?? null,
+            userAgent: input.userAgent ?? null,
+            grantedAt: input.now,
+            createdAt: input.now,
+            updatedAt: input.now,
+          });
+        }
+
         return { email: guardian.email };
       });
     },
@@ -297,6 +344,7 @@ export function createParentRepository(db: Database) {
           firstName: students.firstName,
           lastName: students.lastName,
           status: students.status,
+          consentStatus: studentGuardians.consentStatus,
           batchName: batches.name,
         })
         .from(studentGuardians)
@@ -316,6 +364,7 @@ export function createParentRepository(db: Database) {
           firstName: string;
           lastName: string;
           status: (typeof rows)[number]["status"];
+          consentStatus: "pending" | "granted" | "revoked";
           batchNames: string[];
         }
       >();
@@ -325,6 +374,7 @@ export function createParentRepository(db: Database) {
           firstName: row.firstName,
           lastName: row.lastName,
           status: row.status,
+          consentStatus: (row.consentStatus as "pending" | "granted" | "revoked") ?? "pending",
           batchNames: [],
         };
         if (row.batchName && !student.batchNames.includes(row.batchName))
@@ -446,6 +496,100 @@ export function createParentRepository(db: Database) {
         )
         .orderBy(desc(progressEntries.createdAt))
         .limit(100);
+    },
+
+    async hasConsent(academyId: string, userId: string, studentId: string) {
+      const [link] = await db
+        .select({ consentStatus: studentGuardians.consentStatus })
+        .from(studentGuardians)
+        .innerJoin(guardians, eq(studentGuardians.guardianId, guardians.id))
+        .where(
+          and(
+            eq(studentGuardians.academyId, academyId),
+            eq(studentGuardians.studentId, studentId),
+            eq(guardians.userId, userId),
+          ),
+        )
+        .limit(1);
+      return link?.consentStatus === "granted";
+    },
+
+    async listConsents(academyId: string, userId: string) {
+      const [guardian] = await db
+        .select({ id: guardians.id })
+        .from(guardians)
+        .where(and(eq(guardians.userId, userId), eq(guardians.academyId, academyId)))
+        .limit(1);
+      if (!guardian) return [];
+
+      return db
+        .select({
+          id: guardianConsents.id,
+          studentId: guardianConsents.studentId,
+          studentName: sql<string>`${students.firstName} || ' ' || ${students.lastName}`,
+          policyVersion: guardianConsents.policyVersion,
+          consentType: guardianConsents.consentType,
+          status: sql<"pending" | "granted" | "revoked">`${guardianConsents.status}`,
+          grantedAt: guardianConsents.grantedAt,
+          revokedAt: guardianConsents.revokedAt,
+        })
+        .from(guardianConsents)
+        .innerJoin(students, eq(guardianConsents.studentId, students.id))
+        .where(
+          and(
+            eq(guardianConsents.academyId, academyId),
+            eq(guardianConsents.guardianId, guardian.id),
+          ),
+        )
+        .orderBy(desc(guardianConsents.createdAt));
+    },
+
+    async withdrawConsent(input: {
+      academyId: string;
+      userId: string;
+      studentId: string;
+      now: Date;
+    }) {
+      return db.transaction(async (tx) => {
+        const [guardian] = await tx
+          .select({ id: guardians.id })
+          .from(guardians)
+          .where(and(eq(guardians.userId, input.userId), eq(guardians.academyId, input.academyId)))
+          .limit(1);
+        if (!guardian) throw new ParentRepositoryError("GUARDIAN_NOT_FOUND");
+
+        const [link] = await tx
+          .select({ id: studentGuardians.id })
+          .from(studentGuardians)
+          .where(
+            and(
+              eq(studentGuardians.guardianId, guardian.id),
+              eq(studentGuardians.studentId, input.studentId),
+              eq(studentGuardians.academyId, input.academyId),
+            ),
+          )
+          .limit(1);
+        if (!link) throw new ParentRepositoryError("STUDENT_NOT_LINKED");
+
+        await tx
+          .update(studentGuardians)
+          .set({ consentStatus: "revoked", consentUpdatedAt: input.now })
+          .where(eq(studentGuardians.id, link.id));
+
+        await tx
+          .update(guardianConsents)
+          .set({ status: "revoked", revokedAt: input.now, updatedAt: input.now })
+          .where(
+            and(
+              eq(guardianConsents.guardianId, guardian.id),
+              eq(guardianConsents.studentId, input.studentId),
+              eq(guardianConsents.academyId, input.academyId),
+              eq(guardianConsents.status, "granted"),
+            ),
+          );
+
+        return { withdrawn: true };
+      });
     },
   };
 }

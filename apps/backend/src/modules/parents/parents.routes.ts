@@ -36,7 +36,46 @@ export function createParentsRouter(options: {
   });
   router.post("/parent-invites/redeem", async (request, response) => {
     const input = RedeemGuardianInviteRequestSchema.parse(request.body);
-    const result = await options.parents.redeemGuardianInvite(input);
+    const rawIp =
+      typeof request.headers["x-forwarded-for"] === "string"
+        ? request.headers["x-forwarded-for"].split(",")[0]?.trim()
+        : request.ip;
+    const ipAddress = rawIp ? rawIp.slice(0, 45) : null;
+    const userAgent = request.headers["user-agent"] ? request.headers["user-agent"].slice(0, 255) : null;
+    const result = await options.parents.redeemGuardianInvite({
+      ...input,
+      ipAddress,
+      userAgent,
+    });
+    response.status(200).json({ data: result });
+  });
+
+  router.get("/parent/me/consents", async (request, response) => {
+    const user = await authenticatedUser(request, options.auth);
+    if (user.role !== "parent")
+      throw new AuthError(403, "FORBIDDEN", "Parent access is required for this operation.");
+    const consents = await options.parents.listConsents(user.academyId, user.id);
+    response.status(200).json({
+      data: {
+        consents: consents.map((row) => ({
+          ...row,
+          grantedAt: row.grantedAt.toISOString(),
+          revokedAt: row.revokedAt ? row.revokedAt.toISOString() : null,
+        })),
+      },
+    });
+  });
+
+  router.post("/parent/students/:studentId/consent/withdraw", async (request, response) => {
+    const user = await authenticatedUser(request, options.auth);
+    if (user.role !== "parent")
+      throw new AuthError(403, "FORBIDDEN", "Parent access is required for this operation.");
+    const studentId = z.string().uuid().parse(request.params.studentId);
+    const result = await options.parents.withdrawConsent({
+      academyId: user.academyId,
+      userId: user.id,
+      studentId,
+    });
     response.status(200).json({ data: result });
   });
 
