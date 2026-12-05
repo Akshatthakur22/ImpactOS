@@ -1,0 +1,16 @@
+**/node_modules
+**/.next
+**/dist
+**/coverage
+**/*.tsbuildinfo
+.git
+.github
+.pnpm-store
+test-results
+playwright-report
+**/.DS_Store
+# Never copy secrets or local overrides (such as apps/admin/.env.local) into an image.
+**/.env
+**/.env.*
+!**/.env.example
+deploy

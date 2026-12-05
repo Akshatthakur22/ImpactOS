@@ -1,3 +1,4 @@
+import { resolve } from "node:path";
 import type { NextConfig } from "next";
 
 /**
@@ -13,8 +14,18 @@ const allowedDevOrigins = (process.env.ALLOWED_DEV_ORIGINS ?? "")
   .map((origin) => origin.trim())
   .filter(Boolean);
 
+/**
+ * Docker builds set NEXT_OUTPUT_STANDALONE=1 to emit a self-contained server (`.next/standalone`).
+ * Tracing starts at the workspace root so the shared contracts package is included.
+ */
+const standaloneOutput =
+  process.env.NEXT_OUTPUT_STANDALONE === "1"
+    ? { output: "standalone" as const, outputFileTracingRoot: resolve(process.cwd(), "../..") }
+    : {};
+
 const nextConfig: NextConfig = {
   reactStrictMode: true,
+  ...standaloneOutput,
   transpilePackages: ["@sportdesk/contracts"],
   devIndicators: false,
   ...(allowedDevOrigins.length ? { allowedDevOrigins } : {}),
