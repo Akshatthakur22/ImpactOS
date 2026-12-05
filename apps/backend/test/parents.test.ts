@@ -359,6 +359,45 @@ describe("parent access", () => {
       .get(`/api/v1/parent/students/${secondStudentId}/attendance`)
       .set("Authorization", "Bearer parent-token");
     expect(secondAttendance.status).toBe(200);
+
+    // 6. Giving consent again requires an explicit, versioned agreement…
+    const unconfirmed = await request(app)
+      .post(`/api/v1/parent/students/${firstStudentId}/consent`)
+      .set("Authorization", "Bearer parent-token")
+      .send({ policyVersion: "2026.1", accepted: false });
+    expect(unconfirmed.status).toBe(400);
+    const notLinked = await request(app)
+      .post(`/api/v1/parent/students/${unlinkedStudentId}/consent`)
+      .set("Authorization", "Bearer parent-token")
+      .send({ policyVersion: "2026.1", accepted: true });
+    expect(notLinked.status).toBe(404);
+    const ownerCannotConsent = await request(app)
+      .post(`/api/v1/parent/students/${firstStudentId}/consent`)
+      .set("Authorization", "Bearer owner-token")
+      .send({ policyVersion: "2026.1", accepted: true });
+    expect(ownerCannotConsent.status).toBe(403);
+
+    // …and restores access, keeping the withdrawn record in the history.
+    for (let attempt = 0; attempt < 2; attempt += 1) {
+      const regranted = await request(app)
+        .post(`/api/v1/parent/students/${firstStudentId}/consent`)
+        .set("Authorization", "Bearer parent-token")
+        .send({ policyVersion: "2026.1", accepted: true });
+      expect(regranted.status).toBe(200);
+      expect(regranted.body.data.granted).toBe(true);
+    }
+    const attendanceAfterRegrant = await request(app)
+      .get(`/api/v1/parent/students/${firstStudentId}/attendance`)
+      .set("Authorization", "Bearer parent-token");
+    expect(attendanceAfterRegrant.status).toBe(200);
+    const consentHistory = await request(app)
+      .get("/api/v1/parent/me/consents")
+      .set("Authorization", "Bearer parent-token");
+    const firstStudentRecords = (
+      consentHistory.body.data.consents as { studentId: string; status: string }[]
+    ).filter((record) => record.studentId === firstStudentId);
+    // One withdrawn record plus exactly one new one: repeating the request adds no duplicate.
+    expect(firstStudentRecords.map((record) => record.status).sort()).toEqual(["granted", "revoked"]);
   });
 
   it("rejects invite redemption without affirmative consent or with expired tokens", async () => {

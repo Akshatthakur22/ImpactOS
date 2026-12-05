@@ -7,6 +7,8 @@ import { Button } from "@/components/ui/button";
 import { Icon, type IconName } from "@/components/ui/icon";
 import { NotificationPopover } from "@/components/layout/notification-popover";
 import { useAuth } from "@/hooks/use-auth";
+import { homePathForRole } from "@/lib/role-home";
+import { useSignOut } from "@/features/portal/use-sign-out";
 import type { Permission } from "@sportdesk/contracts";
 
 type SubDestination = {
@@ -207,7 +209,9 @@ function Brand({ compact = false }: { compact?: boolean }) {
 export function WorkspaceShell({ children }: { children: ReactNode }) {
   const router = useRouter();
   const pathname = usePathname();
-  const { user, loading, sessionRestoreError, refreshSession, logout } = useAuth();
+  const { user, loading, sessionRestoreError, refreshSession } = useAuth();
+  // Also stops this device receiving the person's notifications.
+  const { signOut } = useSignOut();
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [currentSection, setCurrentSection] = useState<string | null>(null);
@@ -271,6 +275,10 @@ export function WorkspaceShell({ children }: { children: ReactNode }) {
   }, []);
   useEffect(() => {
     if (!loading && !user && !sessionRestoreError) router.replace("/login");
+    // Coaches and parents have their own installable portals; send them there.
+    if (!loading && user && (user.role === "coach" || user.role === "parent")) {
+      router.replace(homePathForRole(user.role));
+    }
   }, [loading, user, sessionRestoreError, router]);
   useEffect(() => {
     const syncSection = (event?: Event) =>
@@ -399,6 +407,17 @@ export function WorkspaceShell({ children }: { children: ReactNode }) {
     );
   }
 
+  if (user.role === "coach" || user.role === "parent") {
+    return (
+      <main className="grid min-h-screen place-items-center bg-[#f6f7f5] px-6 text-sm text-[#65716d]">
+        <div className="flex items-center gap-3" role="status">
+          <span className="h-2 w-2 animate-pulse rounded-full bg-[#176e67]" />
+          Opening your workspace…
+        </div>
+      </main>
+    );
+  }
+
   if (user.role !== "owner" && user.role !== "staff") {
     return (
       <main className="grid min-h-screen place-items-center bg-[#f6f7f5] px-6">
@@ -411,7 +430,7 @@ export function WorkspaceShell({ children }: { children: ReactNode }) {
           <Button
             className="mt-6"
             variant="outline"
-            onClick={() => void logout().then(() => router.replace("/login"))}
+            onClick={() => void signOut()}
           >
             Sign out
           </Button>
@@ -624,7 +643,7 @@ export function WorkspaceShell({ children }: { children: ReactNode }) {
             <button
               type="button"
               title="Sign out"
-              onClick={() => void logout().then(() => router.replace("/login"))}
+              onClick={() => void signOut()}
               className="grid h-7 w-7 place-items-center rounded-lg text-[#8E8E93] hover:bg-[#FF3B30]/10 hover:text-[#FF3B30]"
             >
               <Icon name="arrow-right" size={14} />
@@ -734,6 +753,13 @@ export function WorkspaceShell({ children }: { children: ReactNode }) {
                         {user.role} workspace
                       </p>
                     </div>
+                    <Link
+                      href="/account"
+                      onClick={() => setAccountMenuOpen(false)}
+                      className="mt-1 block rounded-xl px-3 py-2 text-xs font-medium text-[#1D1D1F] hover:bg-[#F5F5F7] transition-colors"
+                    >
+                      Account and notifications
+                    </Link>
                     {user.role === "owner" || user.permissions?.includes("settings:manage") ? (
                       <Link
                         href="/settings"
@@ -747,7 +773,7 @@ export function WorkspaceShell({ children }: { children: ReactNode }) {
                       type="button"
                       onClick={() => {
                         setAccountMenuOpen(false);
-                        void logout().then(() => router.replace("/login"));
+                        void signOut();
                       }}
                       className="w-full rounded-xl px-3 py-2 text-left text-xs font-medium text-[#FF3B30] hover:bg-[#FFF1F0] transition-colors"
                     >

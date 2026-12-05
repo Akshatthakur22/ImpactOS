@@ -9,7 +9,6 @@
     "dev": "pnpm --parallel --filter @sportdesk/backend --filter @sportdesk/admin dev",
     "dev:api": "pnpm --filter @sportdesk/backend dev",
     "dev:admin": "pnpm --filter @sportdesk/admin dev",
-    "dev:mobile": "pnpm --filter @sportdesk/mobile start",
     "build": "pnpm -r --workspace-concurrency=1 --if-present build",
     "typecheck": "pnpm -r --workspace-concurrency=1 --if-present typecheck",
     "lint": "eslint .",

@@ -10,13 +10,17 @@ permissions:
   dotenv:
     skills: false
 minimumReleaseAgeExclude:
-  - "@next/env@16.4.2"
-  - "@next/swc-darwin-arm64@16.4.2"
-  - "@next/swc-darwin-x64@16.4.2"
-  - "@next/swc-linux-arm64-gnu@16.4.2"
-  - "@next/swc-linux-arm64-musl@16.4.2"
-  - "@next/swc-linux-x64-gnu@16.4.2"
-  - "@next/swc-linux-x64-musl@16.4.2"
-  - "@next/swc-win32-arm64-msvc@16.4.2"
-  - "@next/swc-win32-x64-msvc@16.4.2"
-  - next@16.4.2
+  - "@next/env@16.4.6"
+  - "@next/swc-darwin-arm64@16.4.6"
+  - "@next/swc-darwin-x64@16.4.6"
+  - "@next/swc-linux-arm64-gnu@16.4.6"
+  - "@next/swc-linux-arm64-musl@16.4.6"
+  - "@next/swc-linux-x64-gnu@16.4.6"
+  - "@next/swc-linux-x64-musl@16.4.6"
+  - "@next/swc-win32-arm64-msvc@16.4.6"
+  - "@next/swc-win32-x64-msvc@16.4.6"
+  - next@16.4.6
+# Security patches for transitive dependencies (keep until the parents require them).
+overrides:
+  body-parser: ^2.4.0 # GHSA-27r3-jxmh-p828, via express
+  cross-spawn: ^7.1.2 # GHSA-ghv9-86vm-4v8m and GHSA-m6qr-m48x-3xhh, via argon2 > cross-env

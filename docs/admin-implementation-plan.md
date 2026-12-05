@@ -9,8 +9,8 @@
 Work module by module, with one client experience as the immediate focus:
 
 1. Complete the admin web workflows against the shared API and database.
-2. Close the coach mobile workflows against those same records.
-3. Close the parent mobile workflows and their linked-child access.
+2. Close the coach app workflows against those same records.
+3. Close the parent app workflows and their linked-child access.
 
 For any feature used by more than one role, build and validate the backend rules and shared contract first, then finish the admin workflow, then expose the permitted coach or parent view. This makes each client easier to exercise without creating separate or inconsistent sources of truth. It is a delivery order, not a reason to defer required access controls or cross-client data rules.
 
@@ -45,7 +45,7 @@ Route groups do not change the public URLs. The dashboard layout owns the shared
 
 The owner sidebar presents eight destinations: Dashboard, Students, Coaches & classes, Academy operations, Finance, Analytics, Notices, and Settings. Academy operations combines programs and batches, branches, the recurring schedule, and attendance. Analytics combines attendance-based performance and report exports. Finance remains the connected student ledger and expense register. On mobile, the five most-used areas stay in the navigation row and the remaining three are under More.
 
-Notices are stored in the academy database and support everyone, parents, or coaches; parents and coaches can also be targeted by batch. Published notices appear in the matching mobile app feed with read tracking. Delivery is in-app only. Branch records can be created and deactivated, and recurring schedules can be assigned to a branch. Branch-scoped reports and per-session emergency coach replacement remain future work and are not presented as available controls.
+Notices are stored in the academy database and support everyone, parents, or coaches; parents and coaches can also be targeted by batch. Published notices appear in the matching coach or parent app with read tracking. Parents who turned on notifications also get a browser notification; there is no email or SMS delivery. Branch records can be created and deactivated, and recurring schedules can be assigned to a branch. Branch-scoped reports and per-session emergency coach replacement remain future work and are not presented as available controls.
 
 This is the app organization, not a claim that every blueprint module is complete. The first performance view is based on attendance records; athlete assessments and coach evaluations still need a product model. Notices are in-app messages for parents and coaches; no external delivery provider is connected. Email password recovery is also unavailable; its route currently explains the academy's account-recovery path instead of pretending an email was sent.
 
@@ -59,12 +59,12 @@ This is the app organization, not a claim that every blueprint module is complet
 | Programs and batches       | Create/list and edit/activate/archive disciplines, programs and batches; active roster counts and capacity validation                                               | Batch coach detail/assignment context, schedule linkage, and batch-specific operational review remain                                           |
 | Coaches                    | Create coach account/profile; edit name/contact/specializations; activate/deactivate; assign to batches                                                             | No unassign flow, coach detail/history, or compensation workflow                                                                                |
 | Schedule and sessions      | Edit/deactivate recurring schedules; generate academy-timezone sessions idempotently; safely reschedule/cancel unmarked sessions                                    | Calendar and physical device timezone acceptance remain                                                                                         |
-| Attendance                 | Secure mobile offline retry queue; session-first summaries, batch/coach/status filters, corrections, history, and filtered CSV export                               | Push delivery requires EAS/APNs/FCM setup; physical offline acceptance remains                                                                  |
+| Attendance                 | Coach app offline queue (IndexedDB); session-first summaries, batch/coach/status filters, corrections, history, and filtered CSV export                              | Notifications require VAPID keys; physical offline acceptance remains                                                                           |
 | Finance                    | Manual student invoices; partial cash/UPI/bank receipts; discounts/waivers with reasons; refund reversals; parent read-only statement; expenses and period export   | No Razorpay checkout/webhooks yet; coach compensation deliberately deferred                                                                     |
 | Admissions                 | Inquiry queue with source/contact details, program interest, status, follow-up dates and activity history; atomic conversion into a student and optional enrollment | No bulk intake/import, lead-source analytics, or configurable source list                                                                       |
-| Progress and communication | Attendance consistency plus sport-labeled session assessments/notes; coaches control parent visibility; parent app shows shared notes; announcements with read tracking | Assessment templates, progress history corrections, push preferences, and broadcast external delivery remain                                    |
+| Progress and communication | Attendance consistency plus sport-labeled session assessments/notes; coaches control parent visibility; parent app shows shared notes; announcements with read tracking | Assessment templates, progress history corrections, and broadcast external delivery remain                                                      |
 | Performance and reports    | Attendance consistency and sport-labeled coach entries; CSV attendance, student directory, finance summary, and expense exports                                    | Assessment templates/trends, saved report builder, inquiry analytics, and configurable scheduled exports                                        |
-| Notifications and settings | Parent in-app announcements; owner/staff push alerts when a coach completes attendance; academy name/timezone; owner-managed staff permissions                      | Push alert preferences and broadcast delivery are not implemented; provider credentials required                                                |
+| Notifications and settings | Parent in-app announcements; browser notifications for attendance, notices, progress, and coach class reminders, with per-type preferences; academy name/timezone; owner-managed staff permissions | External broadcast delivery is not implemented; guardian consent status is not shown to staff; VAPID keys required                              |
 
 ### Blueprint coverage
 
@@ -77,11 +77,11 @@ The blueprint lists 12 admin areas. The repository does **not** yet implement al
 | Admissions and student management    | Inquiry intake, source tracking, contact history, follow-up scheduling and conversion exist; full student/guardian/enrollment lifecycle remains partial.                                     |
 | Sports, programs, batches, schedules | Recurring schedule editing/deactivation, academy-timezone occurrence generation, and guarded reschedule/cancel exist; calendar view remains.                                                 |
 | Coach management                     | Create, assign, edit, and activate/deactivate exist; unassign and broader profile/account workflows remain.                                                                                  |
-| Attendance                           | Secure offline retry queue, session-first incomplete summaries, batch/coach/status filtering, audited correction, and filtered CSV export exist; native offline acceptance remains.          |
+| Attendance                           | Offline attendance queue in the coach app, session-first incomplete summaries, batch/coach/status filtering, audited correction, and filtered CSV export exist; device offline acceptance remains. |
 | Fees, invoices, payments             | Manual student charges, partial offline receipts, discount/waiver reasons, refund reversals, invoice void audit, and linked-child read-only access are implemented as the first slice.       |
 | Expenses                             | Paid academy expense records, reasoned reversal, period totals, and CSV report are implemented as the first slice.                                                                           |
 | Athlete progress                     | Coaches can record sport-labeled session results/notes, owners can review, and parents only see entries explicitly shared for linked students; templates/trends/edit history remain.          |
-| Notifications and announcements      | Parent announcements remain in-app; Expo push registration and owner/staff attendance-completion alerts are wired, pending EAS and Apple/Google credential setup.                            |
+| Notifications and announcements      | Parent announcements appear in-app and as browser notifications (Web Push); attendance, progress, and coach reminder notifications are wired, pending VAPID key setup.                       |
 | Reports and exports                  | Date-filtered attendance and finance summary CSV plus current student directory CSV use live API records; saved/custom report builder remains.                                               |
 | Academy settings                     | Owner can update academy name and IANA timezone; currency and slug are read-only; owner can grant staff permissions.                                                                         |
 
@@ -141,7 +141,7 @@ Use those journeys and information hierarchy as product evidence. Do not copy it
 
 ### 6. Attendance oversight
 
-**Built:** session-centric review, unmarked/incomplete queue, date/batch/coach/status filters, summaries, audited correction history, filtered CSV export, and secure mobile offline retry. Push alert delivery needs EAS/APNs/FCM credentials and device acceptance.
+**Built:** session-centric review, unmarked/incomplete queue, date/batch/coach/status filters, summaries, audited correction history, filtered CSV export, and an offline attendance queue in the coach app. Notifications need VAPID keys and device acceptance.
 
 **Acceptance:** Corrections always retain prior/new status, reason, actor and timestamp; only authorized sessions can be changed; cancelled sessions are excluded from attendance rates.
 
@@ -153,7 +153,7 @@ Use those journeys and information hierarchy as product evidence. Do not copy it
 
 **Deferred:** Razorpay checkout, payment webhooks, automatic recurring invoices, coach salary/payable/payout workflows, and broad profit/accounting statements. The coach compensation model has not been agreed with the academy owner, so no coach money workflow is being implemented. Keep Razorpay out of the trusted ledger until server-side payment verification, idempotency, and reconciliation behavior are designed.
 
-**Acceptance still required:** exercise create/partial/full payment/refund/void/expense flows against the migrated local database, inspect parent isolation on the mobile app, and review receipt/CSV format with the owner before live use.
+**Acceptance still required:** exercise create/partial/full payment/refund/void/expense flows against the migrated local database, inspect parent isolation in the parent app, and review receipt/CSV format with the owner before live use.
 
 ### 8. Admissions, progress and communication
 
@@ -173,7 +173,7 @@ Use those journeys and information hierarchy as product evidence. Do not copy it
 
 ## Cross-cutting definition of done
 
-- The user can finish the intended task through the admin UI and the saved result appears on the correct mobile view where applicable.
+- The user can finish the intended task through the admin UI and the saved result appears on the correct coach or parent screen where applicable.
 - API contracts validate input and output; the server enforces owner/role/academy scope.
 - Important history is attributable; financial and attendance records are not silently overwritten.
 - Lists have sensible search/filter/pagination behavior as data grows.

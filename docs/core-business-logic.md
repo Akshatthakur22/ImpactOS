@@ -4,7 +4,7 @@ This document describes the behavior implemented in the repository as inspected 
 
 ## 1. Product scope at a glance
 
-SportDesk is a single-configured-academy operations system with three application surfaces: administrator web (`apps/admin`), coach/guardian mobile (`apps/mobile`), and the versioned API/database (`apps/backend`). Shared request/response validation lives in `packages/contracts`.
+SportDesk is a single-configured-academy operations system with two applications: the web app (`apps/admin`), which serves the administrator workspace and the installable coach (`/coach`) and parent (`/parent`) apps, and the versioned API/database (`apps/backend`). Shared request/response validation lives in `packages/contracts`.
 
 The core operating chain is **Academy → Branch → Discipline/Sport → Program → Batch → Schedule → Session → Attendance**, connected to **Student → Guardian → Enrollment**, with admissions feeding student registration, finance tracking charges/receipts/expenses, progress storing coach observations, and announcements communicating to users.
 
@@ -48,9 +48,9 @@ An administrator creates recurring batch schedules using local academy time and 
 
 ### 3.5 Run a class and record attendance
 
-The coach mobile view lists own sessions, roster, and class actions. With configured branch geofence, check-in validates the reported location. Check-in opens **15 minutes before** scheduled start; check-out is allowed after scheduled start and requires a prior check-in. Session completion requires checkout and an attendance status for each currently enrolled student. Attendance statuses are `present`, `absent`, `late`, and `excused`; only active students enrolled in that batch can be marked.
+The coach app lists the coach's own sessions, roster, and class actions. With configured branch geofence, check-in validates the reported location. Check-in opens **15 minutes before** scheduled start; check-out is allowed after scheduled start and requires a prior check-in. Session completion requires checkout and an attendance status for each currently enrolled student. Attendance statuses are `present`, `absent`, `late`, and `excused`; only active students enrolled in that batch can be marked.
 
-Mobile attendance supports a secure offline retry queue. The server remains authoritative when queued updates sync. Owners/staff review attendance by session and can filter by date, batch, coach, and status. Corrections require authorization and a reason; the change and correction-history record (old/new status, actor, reason, time) are committed together. Coaches cannot edit a completed session. Cancelled sessions are excluded from attendance rates. Push alert delivery on coach completion requires working Expo/APNs/FCM configuration.
+Coach attendance saves made without a connection are queued on the device (IndexedDB) and synced when it reconnects; saves the server rejects wait for the coach to retry or discard them. The server remains authoritative when queued updates sync. Owners/staff review attendance by session and can filter by date, batch, coach, and status. Corrections require authorization and a reason; the change and correction-history record (old/new status, actor, reason, time) are committed together. Coaches cannot edit a completed session. Cancelled sessions are excluded from attendance rates. When a coach completes a class, owners/staff and the linked parents who turned on notifications get a browser notification; this requires VAPID keys on the API.
 
 ### 3.6 Record student progress
 
@@ -66,7 +66,7 @@ Owners/delegated expense managers create paid academy expense records. Voiding a
 
 ### 3.8 Communicate and review
 
-Administrators create announcements as drafts, publish or archive them, and target everyone, parents, or coaches; parent/coach targeting can be batch-specific. Parent and coach apps list announcements they are entitled to see and can mark them read. External email/SMS/broadcast delivery is not implemented. Push device tokens can be registered/deactivated; coach attendance completion alerts target owner/staff devices and depend on provider credentials.
+Administrators create announcements as drafts, publish or archive them, and target everyone, parents, or coaches; parent/coach targeting can be batch-specific. Parent and coach apps list announcements they are entitled to see and can mark them read. External email/SMS/broadcast delivery is not implemented. People turn browser notifications on or off per device from their profile; a device's subscription is removed on sign-out. Publishing a notice to parents sends a notification to parents in its audience. Coaches get a reminder 30 minutes before each assigned class. All notifications require VAPID keys on the API.
 
 The dashboard reports live academy-scoped counts and today's sessions/attendance in academy local time; it should not fabricate unavailable numbers. Reports include attendance export, student directory export, finance summary, and expense period export. Available filters and permissions apply to the backend query; there is no saved custom report builder.
 
@@ -74,7 +74,7 @@ The dashboard reports live academy-scoped counts and today's sessions/attendance
 
 | # | Capability | Implemented behavior | Known boundary |
 | --- | --- | --- | --- |
-| 1 | Identity and sessions | Login, `/me`, refresh rotation, logout, password change/reset; web/mobile refresh handling | Reset email requires Resend; login rate limiting is in-process |
+| 1 | Identity and sessions | Login, `/me`, refresh rotation, logout, password change/reset; HttpOnly cookie refresh for every role | Reset email requires Resend; login rate limiting is in-process |
 | 2 | Staff access | Owner creates/deactivates staff and grants enumerated permissions | No general policy editor beyond the permission list |
 | 3 | Academy settings | Name/timezone editing; currency/slug read-only | Single configured academy; no self-service academy signup |
 | 4 | Branches | Branch CRUD/active state and geofence configuration | Physical geofence acceptance required |
@@ -83,13 +83,13 @@ The dashboard reports live academy-scoped counts and today's sessions/attendance
 | 7 | Admissions | Public/manual inquiries, source, follow-up/activity, conversion | No Google Forms sync, bulk import, configurable sources, or source analytics |
 | 8 | Coaches | Create/edit/activate, assignments, detail, account session revocation | Compensation/payroll excluded |
 | 9 | Schedule and sessions | Recurring rules, idempotent generation, session reschedule/cancel | Device/timezone and calendar workflow acceptance outstanding |
-| 10 | Attendance | Coach marking, offline retry, owner correction history, filters/summary/export | Physical-device offline acceptance and push setup outstanding |
+| 10 | Attendance | Coach marking, offline retry, owner correction history, filters/summary/export | Physical-device offline acceptance outstanding |
 | 11 | Fees | Charges, waiver/discount, receipts, refund, void, linked-parent statements | No online checkout/webhooks or automatic invoicing |
 | 12 | Expenses | Paid expense entry, reasoned void, range summary/CSV | Not a general ledger/accounting product |
 | 13 | Progress and feedback | Session assessments/notes, visibility controls, coach feedback/history | Templates, trend reports, and robust amendment flow are incomplete |
 | 14 | Announcements | Draft/publish/archive, audience and batch targeting, read state | No external broadcast delivery/preferences |
 | 15 | Dashboard and reports | Live operational dashboard and current CSV reports | No inquiry/finance dashboard metrics, saved report builder, trends, or scheduled reports |
-| 16 | Mobile/push | Coach/parent workspaces, token registration, offline attendance queue, alerts | EAS/APNs/FCM credentials and physical-device acceptance required |
+| 16 | Coach/parent PWA and notifications | Installable coach/parent apps, offline attendance queue, Web Push subscriptions, coach class reminders | VAPID keys and physical-device acceptance required; iPhone/iPad notifications need the app on the Home Screen; per-type preferences live in `notification_preferences` (no row means everything is on) |
 
 ## 5. State and invariant reference
 
@@ -116,13 +116,13 @@ The dashboard reports live academy-scoped counts and today's sessions/attendance
 
 ## 7. Main records in the data model
 
-The schema currently contains **35 core tables**: academies, users, branches, auth sessions, user permissions, password reset tokens, push devices, disciplines, programs, batches, students, inquiries, inquiry activities, inquiry source submissions, guardians, guardian invites, student-guardian links, guardian consents, enrollments, finance counters, fee charges, fee payments, fee refunds, academy expenses, coach profiles, batch-coach assignments, academy announcements, announcement reads, batch schedules, training sessions, coach session presence, attendance records, progress entries, coach-student feedback, and attendance corrections.
+The schema currently contains **36 core tables**: academies, users, branches, auth sessions, user permissions, password reset tokens, web push subscriptions, notification preferences, disciplines, programs, batches, students, inquiries, inquiry activities, inquiry source submissions, guardians, guardian invites, student-guardian links, guardian consents, enrollments, finance counters, fee charges, fee payments, fee refunds, academy expenses, coach profiles, batch-coach assignments, academy announcements, announcement reads, batch schedules, training sessions, coach session presence, attendance records, progress entries, coach-student feedback, and attendance corrections.
 
 These records form the system of record. API routes and shared Zod contracts validate external inputs; services apply business decisions and translate domain failures; repositories perform academy-scoped persistence; Drizzle migrations define the deployed database structure.
 
 ## 8. What “end to end complete” still requires
 
-Code presence alone does not establish pilot readiness. The repository documentation identifies remaining acceptance for physical coach/parent devices, offline attendance replay, timezone/calendar cases, push provider setup, finance flows against a migrated database, parent isolation on mobile, and owner review of receipt/CSV formats. Broader lifecycle/audit, assessment templates/history, intake import/analytics, external communication, custom reports, and production security/operations requirements are also open. See `docs/product-roadmap.md`, `docs/admissions-intake.md`, and `docs/security.md` for those acceptance gates.
+Code presence alone does not establish pilot readiness. The repository documentation identifies remaining acceptance for physical coach/parent devices, offline attendance replay, timezone/calendar cases, notification setup (VAPID keys), finance flows against a migrated database, parent isolation on phones, and owner review of receipt/CSV formats. Broader lifecycle/audit, assessment templates/history, intake import/analytics, external communication, custom reports, and production security/operations requirements are also open. See `docs/product-roadmap.md`, `docs/admissions-intake.md`, and `docs/security.md` for those acceptance gates.
 
 ## 9. Source map
 
@@ -130,6 +130,6 @@ Code presence alone does not establish pilot readiness. The repository documenta
 - Table constraints and relations: `apps/backend/src/db/schema.ts` and `apps/backend/drizzle/*.sql`
 - API input/output contracts: `packages/contracts/src/index.ts`
 - Administrator workflows: `apps/admin/src/features/`
-- Coach and parent mobile workflows: `apps/mobile/src/features/`
+- Coach and parent app workflows: `apps/admin/src/features/coach/` and `apps/admin/src/features/parent/`
 - Product/design authority: `docs/master-design-guide.md`
 - Architecture and acceptance boundaries: `docs/architecture.md`, `docs/product-roadmap.md`, `docs/admissions-intake.md`, `docs/security.md`

@@ -7,6 +7,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { FormField } from "@/components/forms/form-field";
 import { useAuth } from "@/hooks/use-auth";
+import { homePathForRole } from "@/lib/role-home";
+import { LOGIN_EMAIL_HINT_KEY } from "@/lib/login-hints";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -15,9 +17,26 @@ export default function LoginPage() {
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const [notice, setNotice] = useState<string | null>(null);
 
   useEffect(() => {
-    if (!loading && user) router.replace("/dashboard");
+    const reason = new URLSearchParams(window.location.search).get("reason");
+    if (reason === "password-changed") {
+      setNotice("Your password was changed. Sign in with your new password.");
+    } else if (reason === "invite-redeemed") {
+      setNotice("Parent access is ready. Sign in with the password you just chose.");
+      try {
+        const hint = window.sessionStorage.getItem(LOGIN_EMAIL_HINT_KEY);
+        if (hint) setEmail(hint);
+        window.sessionStorage.removeItem(LOGIN_EMAIL_HINT_KEY);
+      } catch {
+        // Storage can be unavailable in private browsing.
+      }
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!loading && user) router.replace(homePathForRole(user.role));
   }, [loading, user, router]);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
@@ -25,8 +44,8 @@ export default function LoginPage() {
     setError(null);
     setSubmitting(true);
     try {
-      await login(email, password);
-      router.replace("/dashboard");
+      const signedIn = await login(email, password);
+      router.replace(homePathForRole(signedIn.role));
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : "Could not sign in.");
     } finally {
@@ -48,7 +67,7 @@ export default function LoginPage() {
         </div>
         <div className="relative max-w-xl pb-8">
           <p className="mb-5 text-xs font-semibold uppercase tracking-[0.2em] text-[#9fd1c9]">
-              SportDesk · Academy admin
+              SportDesk · Academy workspace
           </p>
           <h1 className="max-w-lg text-5xl font-semibold leading-[1.08] tracking-[-0.04em] xl:text-6xl">
             A clearer view of every training day.
@@ -108,6 +127,14 @@ export default function LoginPage() {
                 placeholder="Enter your password"
               />
             </FormField>
+            {notice && !error && (
+              <p
+                role="status"
+                className="rounded-xl border border-[#cdebd5] bg-[#f1fbf3] px-4 py-3 text-sm text-[#1d6b31]"
+              >
+                {notice}
+              </p>
+            )}
             {error && (
               <p
                 role="alert"
@@ -127,6 +154,11 @@ export default function LoginPage() {
           <p className="mt-3 text-center text-xs leading-5">
             <Link href="/forgot-password" className="font-semibold text-accent hover:underline">
               Forgot your password?
+            </Link>
+          </p>
+          <p className="mt-3 text-center text-xs leading-5">
+            <Link href="/invite" className="font-semibold text-accent hover:underline">
+              Have a parent invite code?
             </Link>
           </p>
         </div>

@@ -148,6 +148,27 @@
       "when": 1793022096754,
       "tag": "0020_guardian_consent",
       "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1796405149844,
+      "tag": "0021_web_push",
+      "breakpoints": true
+    },
+    {
+      "idx": 22,
+      "version": "7",
+      "when": 1796405157390,
+      "tag": "0022_drop_expo_push_devices",
+      "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1796406892267,
+      "tag": "0023_notification_preferences",
+      "breakpoints": true
     }
   ]
 }

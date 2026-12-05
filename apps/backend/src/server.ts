@@ -25,6 +25,7 @@ import { createAnnouncementsService } from "./modules/announcements/announcement
 import { createAdmissionsService } from "./modules/admissions/admissions.service.js";
 import { createUsersService } from "./modules/users/users.service.js";
 import { createPushService } from "./modules/push/push.service.js";
+import { createWebPushSender } from "./modules/push/web-push-sender.js";
 import { createProgressService } from "./modules/progress/progress.service.js";
 
 const env = loadEnv();
@@ -85,7 +86,16 @@ const userManagement = createUsersService(usersRepository, passwordHasher, {
       }
     : {}),
 });
-const push = createPushService(pushRepository);
+const push = createPushService(
+  pushRepository,
+  env.WEB_PUSH_VAPID_PUBLIC_KEY && env.WEB_PUSH_VAPID_PRIVATE_KEY && env.WEB_PUSH_SUBJECT
+    ? createWebPushSender({
+        publicKey: env.WEB_PUSH_VAPID_PUBLIC_KEY,
+        privateKey: env.WEB_PUSH_VAPID_PRIVATE_KEY,
+        subject: env.WEB_PUSH_SUBJECT,
+      })
+    : null,
+);
 const progress = createProgressService(progressRepository);
 
 try {
@@ -126,8 +136,35 @@ const server = app.listen(env.PORT, () => {
   console.log(`SportDesk API listening on port ${env.PORT}.`);
 });
 
+let reminderSweep: Promise<unknown> | null = null;
+const reminderTimer =
+  push.config().enabled && env.COACH_REMINDER_INTERVAL_MINUTES > 0
+    ? setInterval(() => {
+        if (reminderSweep) return;
+        reminderSweep = push
+          .sendCoachReminders()
+          .then((result) => {
+            if (result.sessions > 0) {
+              console.log(JSON.stringify({ event: "coach_reminders_sent", ...result }));
+            }
+          })
+          .catch((error: unknown) => {
+            console.warn(
+              "Coach reminder sweep failed.",
+              error instanceof Error ? error.name : "unknown error",
+            );
+          })
+          .finally(() => {
+            reminderSweep = null;
+          });
+      }, env.COACH_REMINDER_INTERVAL_MINUTES * 60_000)
+    : null;
+reminderTimer?.unref();
+
 async function shutdown(signal: string) {
   console.log(`Received ${signal}; shutting down.`);
+  if (reminderTimer) clearInterval(reminderTimer);
+  await reminderSweep;
   server.close(async () => {
     await database.close();
     process.exit(0);

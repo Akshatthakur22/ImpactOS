@@ -57,13 +57,10 @@ export function createAnnouncementsRouter(options: {
       academyId: user.academyId,
       announcementId,
     });
-    let push = { configured: Boolean(options.push), targeted: 0, accepted: 0, failed: 0 };
+    let push = { configured: options.push?.config().enabled ?? false, targeted: 0, accepted: 0, failed: 0 };
     if (options.push) {
       try {
-        push = {
-          configured: true,
-          ...(await options.push.announcementPublished(user.academyId, announcementId)),
-        };
+        push = await options.push.announcementPublished(user.academyId, announcementId);
       } catch (error) {
         console.warn("Announcement push preparation failed.", error instanceof Error ? error.message : "unknown error");
         push.failed = 1;

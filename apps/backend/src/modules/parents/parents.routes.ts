@@ -1,5 +1,6 @@
 import { Router } from "express";
 import {
+  GrantGuardianConsentRequestSchema,
   RedeemGuardianInviteRequestSchema,
   UpdateParentProfileRequestSchema,
 } from "@sportdesk/contracts";
@@ -64,6 +65,26 @@ export function createParentsRouter(options: {
         })),
       },
     });
+  });
+
+  router.post("/parent/students/:studentId/consent", async (request, response) => {
+    const user = await authenticatedUser(request, options.auth);
+    if (user.role !== "parent")
+      throw new AuthError(403, "FORBIDDEN", "Parent access is required for this operation.");
+    const studentId = z.string().uuid().parse(request.params.studentId);
+    const input = GrantGuardianConsentRequestSchema.parse(request.body);
+    // request.ip honours TRUST_PROXY_HOPS, so a client can't choose the recorded address.
+    const ipAddress = request.ip ? request.ip.slice(0, 45) : null;
+    const userAgent = request.get("user-agent")?.slice(0, 255) ?? null;
+    const result = await options.parents.grantConsent({
+      academyId: user.academyId,
+      userId: user.id,
+      studentId,
+      policyVersion: input.policyVersion,
+      ipAddress,
+      userAgent,
+    });
+    response.status(200).json({ data: result });
   });
 
   router.post("/parent/students/:studentId/consent/withdraw", async (request, response) => {

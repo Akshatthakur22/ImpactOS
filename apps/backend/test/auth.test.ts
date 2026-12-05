@@ -97,7 +97,7 @@ function makeHarness(role: UserWithAcademy["role"] = "owner") {
 }
 
 describe("authentication API", () => {
-  it("allows localhost Expo web previews to call the API during development", async () => {
+  it("allows other localhost ports to call the API during development", async () => {
     const { app } = makeHarness();
     const preflight = await request(app)
       .options("/api/v1/auth/login")

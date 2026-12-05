@@ -233,6 +233,21 @@ export function createParentsService(repository: ParentRepository) {
       return repository.listConsents(academyId, userId);
     },
 
+    async grantConsent(input: {
+      academyId: string;
+      userId: string;
+      studentId: string;
+      policyVersion: string;
+      ipAddress: string | null;
+      userAgent: string | null;
+    }) {
+      try {
+        return await repository.grantConsent({ ...input, now: new Date() });
+      } catch (error) {
+        translateError(error);
+      }
+    },
+
     async withdrawConsent(input: { academyId: string; userId: string; studentId: string }) {
       try {
         return await repository.withdrawConsent({ ...input, now: new Date() });

@@ -18,8 +18,10 @@ type AuthContextValue = {
   loading: boolean;
   sessionRestoreError: string | null;
   refreshSession: () => Promise<string | null>;
-  login: (email: string, password: string) => Promise<void>;
+  login: (email: string, password: string) => Promise<PublicUser>;
   logout: () => Promise<void>;
+  /** Apply a server-confirmed profile change (such as a new display name) to the signed-in user. */
+  updateUser: (changes: Partial<Pick<PublicUser, "displayName">>) => void;
 };
 
 const AuthContext = createContext<AuthContextValue | null>(null);
@@ -97,6 +99,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const data = await loginWithPassword(email, password);
     applyAuth(data, setUser, setAccessToken, setExpiresAt);
     setSessionRestoreError(null);
+    return data.user;
+  }, []);
+
+  const updateUser = useCallback((changes: Partial<Pick<PublicUser, "displayName">>) => {
+    setUser((current) => (current ? { ...current, ...changes } : current));
   }, []);
 
   const logout = useCallback(async () => {
@@ -119,8 +126,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       refreshSession,
       login,
       logout,
+      updateUser,
     }),
-    [user, accessToken, loading, sessionRestoreError, refreshSession, login, logout],
+    [user, accessToken, loading, sessionRestoreError, refreshSession, login, logout, updateUser],
   );
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

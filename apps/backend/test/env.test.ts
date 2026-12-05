@@ -24,4 +24,31 @@ describe("environment configuration", () => {
     expect(parsed.TRUST_PROXY_HOPS).toBe(0);
     expect(parsed.SESSION_TTL_DAYS).toBe(30);
   });
+
+  it("turns web push on only when all three VAPID settings are present", () => {
+    const base = {
+      DATABASE_URL: "postgresql://localhost/sportdesk",
+      JWT_ACCESS_SECRET: "a-test-secret-with-more-than-thirty-two-characters",
+    };
+    const blank = loadEnv({
+      ...base,
+      WEB_PUSH_VAPID_PUBLIC_KEY: "",
+      WEB_PUSH_VAPID_PRIVATE_KEY: "",
+      WEB_PUSH_SUBJECT: "",
+    } as NodeJS.ProcessEnv);
+    expect(blank.WEB_PUSH_VAPID_PUBLIC_KEY).toBeUndefined();
+    expect(blank.COACH_REMINDER_INTERVAL_MINUTES).toBe(5);
+
+    expect(() =>
+      loadEnv({ ...base, WEB_PUSH_SUBJECT: "mailto:ops@example.test" } as NodeJS.ProcessEnv),
+    ).toThrow("Set WEB_PUSH_VAPID_PUBLIC_KEY, WEB_PUSH_VAPID_PRIVATE_KEY, and WEB_PUSH_SUBJECT together.");
+
+    const configured = loadEnv({
+      ...base,
+      WEB_PUSH_VAPID_PUBLIC_KEY: "B".repeat(87),
+      WEB_PUSH_VAPID_PRIVATE_KEY: "p".repeat(43),
+      WEB_PUSH_SUBJECT: "https://academy.example.test",
+    } as NodeJS.ProcessEnv);
+    expect(configured.WEB_PUSH_SUBJECT).toBe("https://academy.example.test");
+  });
 });

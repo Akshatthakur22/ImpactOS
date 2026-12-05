@@ -102,6 +102,15 @@ function formatDate(value: string | null) {
 
 type NoticesViewTab = "feed" | "compose" | "templates" | "analytics";
 
+function pushSummary(push: { configured: boolean; targeted: number; accepted: number; failed: number }) {
+  if (!push.configured) return "It’s live in the app. Notifications aren’t set up on this server.";
+  if (push.targeted === 0) return "It’s live in the app. No parents in this audience have notifications turned on.";
+  if (push.failed > 0) {
+    return `It’s live in the app. ${push.accepted} of ${push.targeted} notifications were delivered.`;
+  }
+  return `It’s live in the app and ${push.accepted} ${push.accepted === 1 ? "notification was" : "notifications were"} sent.`;
+}
+
 export default function NotificationsPage() {
   const { accessToken, refreshSession } = useAuth();
   const [announcements, setAnnouncements] = useState<AdminAnnouncement[]>([]);
@@ -243,14 +252,7 @@ export default function NotificationsPage() {
 
       if (targetId) {
         const result = await publishAnnouncement(accessToken, refreshSession, targetId);
-        const pushStatus = !result.push.configured
-          ? "Live in mobile feeds (Expo push server not configured)."
-          : result.push.targeted === 0
-            ? "Live in feed (0 registered push tokens)."
-            : result.push.failed > 0
-              ? `Live in feed. Expo accepted ${result.push.accepted}/${result.push.targeted} push alerts.`
-              : `Live in feed. Dispatched push alerts to ${result.push.accepted} devices.`;
-        setNotice(`Broadcast published to ${audience}! ${pushStatus}`);
+        setNotice(`Broadcast published to ${audience}. ${pushSummary(result.push)}`);
       }
       resetForm();
       await refresh();
@@ -270,17 +272,10 @@ export default function NotificationsPage() {
     try {
       if (action === "publish") {
         const result = await publishAnnouncement(accessToken, refreshSession, announcement.id);
-        const pushStatus = !result.push.configured
-          ? "Push is not configured on this server."
-          : result.push.targeted === 0
-            ? "Notice is live in mobile feeds."
-            : result.push.failed > 0
-              ? `Expo accepted ${result.push.accepted} of ${result.push.targeted} push alerts.`
-              : `Delivered to mobile feeds with ${result.push.accepted} push notifications.`;
-        setNotice(`Broadcast published to ${announcement.audience}! ${pushStatus}`);
+        setNotice(`Broadcast published to ${announcement.audience}. ${pushSummary(result.push)}`);
       } else {
         await archiveAnnouncement(accessToken, refreshSession, announcement.id);
-        setNotice("Notice archived and hidden from mobile feeds.");
+        setNotice("Notice archived and hidden from the parent and coach apps.");
       }
       if (editingId === announcement.id) resetForm();
       if (inspectedNotice?.id === announcement.id) {
@@ -375,7 +370,7 @@ export default function NotificationsPage() {
       <PageHeader
         eyebrow="Academy Communications"
         title="Broadcasts & Notices"
-        description="Broadcast official academy notices directly into Parent and Coach mobile feeds."
+        description="Publish academy notices to the parent and coach apps."
         actions={
           <div className="flex items-center gap-2">
             <button
@@ -485,7 +480,7 @@ export default function NotificationsPage() {
             className="inline-flex items-center gap-1.5 rounded-full border border-[#E5E5EA] bg-white px-2.5 py-1 text-[11px] font-medium text-[#1D1D1F] transition hover:bg-[#F5F5F7]"
           >
             <span className="h-2 w-2 rounded-full bg-[#34C759]" />
-            <span>Mobile Feeds Active</span>
+            <span>App feeds active</span>
           </button>
         </div>
       </div>
@@ -498,9 +493,9 @@ export default function NotificationsPage() {
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
             </svg>
             <div>
-              <p className="font-semibold text-[#003166]">Mobile App Feed & Push Notification System</p>
+              <p className="font-semibold text-[#003166]">How notices reach families and coaches</p>
               <p className="mt-1 leading-relaxed text-[#23527c]">
-                Published announcements synchronize instantly into the mobile app feeds of enrolled Parents and Coaches. If mobile devices are registered with Expo Push, alert tokens are dispatched. Offline devices sync the notice immediately upon their next app session.
+                Published notices appear in the Notices tab of the parent and coach apps the next time they open. Parents who turned on notifications also get a browser notification. On iPhone and iPad, that requires the app to be added to the Home Screen.
               </p>
             </div>
           </div>
@@ -1125,9 +1120,9 @@ export default function NotificationsPage() {
             }`}>
               <div className="w-full text-center pb-2 border-b border-[#E5E5EA] mb-3">
                 <span className="text-[11px] font-semibold uppercase tracking-wider text-[#86868B]">
-                  Live Mobile Simulator
+                  Phone preview
                 </span>
-                <p className="text-xs text-[#86868B]">What parents & coaches see on iOS/Android</p>
+                <p className="text-xs text-[#86868B]">What parents and coaches see on their phones</p>
               </div>
 
               {/* iPhone Mock Device */}
@@ -1441,7 +1436,7 @@ export default function NotificationsPage() {
               <div>
                 <span className="text-[#86868B] block text-[10px] uppercase font-semibold">Delivery Channels</span>
                 <span className="font-medium text-[#34C759]">
-                  Mobile Feed & Push Service
+                  App feed and notifications
                 </span>
               </div>
             </div>
@@ -1472,7 +1467,7 @@ export default function NotificationsPage() {
                       disabled={actionId === inspectedNotice.id}
                       onClick={() => void changeStatus(inspectedNotice, "publish")}
                     >
-                      Publish to Mobile Feed
+                      Publish notice
                     </Button>
                   </>
                 ) : null}

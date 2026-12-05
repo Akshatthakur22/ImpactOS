@@ -33,7 +33,7 @@ import {
 import { createUsersRouter } from "./modules/users/users.routes.js";
 import { UsersError, type SportDeskUsersService } from "./modules/users/users.service.js";
 import { createPushRouter } from "./modules/push/push.routes.js";
-import type { SportDeskPushService } from "./modules/push/push.service.js";
+import { PushError, type SportDeskPushService } from "./modules/push/push.service.js";
 import { createProgressRouter } from "./modules/progress/progress.routes.js";
 import {
   ProgressError,
@@ -334,6 +334,12 @@ export function createApp(options: AppOptions): Express {
       return;
     }
     if (error instanceof UsersError) {
+      response.status(error.status).json({
+        error: { code: error.code, message: error.message, requestId },
+      });
+      return;
+    }
+    if (error instanceof PushError) {
       response.status(error.status).json({
         error: { code: error.code, message: error.message, requestId },
       });

@@ -23,7 +23,20 @@ export type IconName =
   | "arrow-right"
   | "refresh"
   | "filter"
-  | "more";
+  | "more"
+  | "home"
+  | "bell"
+  | "user"
+  | "clock"
+  | "map-pin"
+  | "alert"
+  | "check"
+  | "log-out"
+  | "briefcase"
+  | "sparkle"
+  | "wifi-off"
+  | "download"
+  | "receipt";
 
 const paths: Record<IconName, React.ReactNode> = {
   dashboard: <><rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="4" rx="1.5"/><rect x="13.5" y="9.5" width="7" height="11" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/></>,
@@ -49,6 +62,19 @@ const paths: Record<IconName, React.ReactNode> = {
   refresh: <><path d="M20 7v5h-5M4 17v-5h5"/><path d="M5.5 9a7 7 0 0 1 11.8-2L20 12M4 12l2.7 5a7 7 0 0 0 11.8-2"/></>,
   filter: <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/>,
   more: <><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></>,
+  home: <><path d="m3 10.5 9-7 9 7"/><path d="M5.5 9v11h13V9"/><path d="M10 20v-5.5h4V20"/></>,
+  bell: <><path d="M6 16V11a6 6 0 1 1 12 0v5l1.5 2h-15L6 16Z"/><path d="M10 20.5a2.2 2.2 0 0 0 4 0"/></>,
+  user: <><circle cx="12" cy="8" r="4"/><path d="M4.5 20.5a7.5 7.5 0 0 1 15 0"/></>,
+  clock: <><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></>,
+  "map-pin": <><path d="M12 21s7-6.2 7-11.5a7 7 0 1 0-14 0C5 14.8 12 21 12 21Z"/><circle cx="12" cy="9.5" r="2.5"/></>,
+  alert: <><circle cx="12" cy="12" r="9"/><path d="M12 7.5v5.5M12 16.5h.01"/></>,
+  check: <path d="m5 12.5 4.5 4.5L19 7.5"/>,
+  "log-out": <><path d="M14 4h4.5A1.5 1.5 0 0 1 20 5.5v13a1.5 1.5 0 0 1-1.5 1.5H14"/><path d="M10 16.5 5.5 12 10 7.5M5.5 12H15"/></>,
+  briefcase: <><rect x="3" y="7" width="18" height="13" rx="2.5"/><path d="M8.5 7V5.5A1.5 1.5 0 0 1 10 4h4a1.5 1.5 0 0 1 1.5 1.5V7M3 12.5h18"/></>,
+  sparkle: <path d="M12 3.5 13.9 10l6.6 2-6.6 2L12 20.5 10.1 14l-6.6-2 6.6-2L12 3.5Z"/>,
+  "wifi-off": <><path d="M3 3l18 18"/><path d="M8.5 16.4a5 5 0 0 1 6.3-.5M5 12.9a10 10 0 0 1 4.2-2.4M19 12.9a10 10 0 0 0-3.2-2M2 9.3a14.5 14.5 0 0 1 4-2.6M22 9.3A14.5 14.5 0 0 0 11 5.6"/><path d="M12 20h.01"/></>,
+  download: <><path d="M12 4v11M7.5 10.5 12 15l4.5-4.5"/><path d="M4.5 19.5h15"/></>,
+  receipt: <><path d="M6 3.5h12v17l-2.5-1.5-2 1.5-1.5-1.5-1.5 1.5-2-1.5L6 20.5v-17Z"/><path d="M9 8h6M9 11.5h6M9 15h3.5"/></>,
 };
 
 export function Icon({ name, size = 18, strokeWidth = 1.8, ...props }: SVGProps<SVGSVGElement> & {

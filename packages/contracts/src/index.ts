@@ -88,14 +88,46 @@ export const PasswordResetConfirmSchema = z.object({
 });
 export type PasswordResetConfirm = z.infer<typeof PasswordResetConfirmSchema>;
 
-export const PushDeviceRequestSchema = z.object({
-  token: z
-    .string()
-    .regex(/^(?:Expo|Exponent)PushToken\[[A-Za-z0-9_-]+\]$/)
-    .max(255),
-  platform: z.enum(["ios", "android"]),
+/** Browser push endpoints are https URLs issued by the browser vendor's push service. */
+const WebPushEndpointSchema = z.string().trim().url().max(2048).startsWith("https://");
+const WebPushKeySchema = z
+  .string()
+  .trim()
+  .min(16)
+  .max(255)
+  .regex(/^[A-Za-z0-9_-]+={0,2}$/);
+
+/** The JSON form of a browser PushSubscription (PushSubscription.toJSON()). */
+export const WebPushSubscriptionRequestSchema = z.object({
+  endpoint: WebPushEndpointSchema,
+  keys: z.object({ p256dh: WebPushKeySchema, auth: WebPushKeySchema }),
 });
-export type PushDeviceRequest = z.infer<typeof PushDeviceRequestSchema>;
+export type WebPushSubscriptionRequest = z.infer<typeof WebPushSubscriptionRequestSchema>;
+
+export const WebPushUnsubscribeRequestSchema = z.object({ endpoint: WebPushEndpointSchema });
+export type WebPushUnsubscribeRequest = z.infer<typeof WebPushUnsubscribeRequestSchema>;
+
+export const WebPushConfigSchema = z.object({
+  enabled: z.boolean(),
+  publicKey: z.string().nullable(),
+});
+export type WebPushConfig = z.infer<typeof WebPushConfigSchema>;
+
+export const WebPushSubscriptionStateSchema = z.object({ subscribed: z.boolean() });
+export type WebPushSubscriptionState = z.infer<typeof WebPushSubscriptionStateSchema>;
+
+/** Notification types a person can turn off. Every type is on until they choose otherwise. */
+export const NotificationPreferencesSchema = z.object({
+  attendance: z.boolean(),
+  notices: z.boolean(),
+  progress: z.boolean(),
+  classReminders: z.boolean(),
+});
+export type NotificationPreferences = z.infer<typeof NotificationPreferencesSchema>;
+export const UpdateNotificationPreferencesSchema = NotificationPreferencesSchema.partial()
+  .strict()
+  .refine((value) => Object.keys(value).length > 0, { message: "Choose at least one setting to change." });
+export type UpdateNotificationPreferences = z.infer<typeof UpdateNotificationPreferencesSchema>;
 
 export const RecordProgressRequestSchema = z
   .object({
@@ -533,6 +565,11 @@ export const GuardianConsentRecordSchema = z.object({
   revokedAt: z.string().datetime().nullable(),
 });
 export type GuardianConsentRecord = z.infer<typeof GuardianConsentRecordSchema>;
+
+/** A parent giving (or giving again) consent for one linked child. */
+export const GrantGuardianConsentRequestSchema = GuardianConsentInputSchema;
+export type GrantGuardianConsentRequest = z.infer<typeof GrantGuardianConsentRequestSchema>;
+export const GuardianConsentListSchema = z.object({ consents: z.array(GuardianConsentRecordSchema) });
 
 export const RedeemGuardianInviteRequestSchema = z.object({
   token: z.string().min(32).max(128),

@@ -219,27 +219,51 @@ export const passwordResetTokens = pgTable(
   ],
 );
 
-export const pushDevices = pgTable(
-  "push_devices",
+export const webPushSubscriptions = pgTable(
+  "web_push_subscriptions",
   {
     id: uuid("id").defaultRandom().primaryKey(),
     academyId: uuid("academy_id").notNull(),
     userId: uuid("user_id").notNull(),
-    expoPushToken: varchar("expo_push_token", { length: 255 }).notNull(),
-    platform: varchar("platform", { length: 8 }).notNull(),
+    endpoint: varchar("endpoint", { length: 2048 }).notNull(),
+    p256dh: varchar("p256dh", { length: 255 }).notNull(),
+    authSecret: varchar("auth_secret", { length: 255 }).notNull(),
     isActive: boolean("is_active").notNull().default(true),
     createdAt: timestamp("created_at", { withTimezone: true, mode: "date" }).notNull().defaultNow(),
     updatedAt: timestamp("updated_at", { withTimezone: true, mode: "date" }).notNull().defaultNow(),
   },
   (table) => [
-    uniqueIndex("push_devices_token_uq").on(table.expoPushToken),
-    index("push_devices_academy_user_idx").on(table.academyId, table.userId),
+    uniqueIndex("web_push_subscriptions_endpoint_uq").on(table.endpoint),
+    index("web_push_subscriptions_academy_user_idx").on(table.academyId, table.userId),
     foreignKey({
-      name: "push_devices_user_academy_fk",
+      name: "web_push_subscriptions_user_academy_fk",
       columns: [table.userId, table.academyId],
       foreignColumns: [users.id, users.academyId],
     }).onDelete("cascade"),
-    check("push_devices_platform_chk", sql`${table.platform} IN ('ios', 'android')`),
+  ],
+);
+
+/** Which notification types a person wants. No row means every type is on. */
+export const notificationPreferences = pgTable(
+  "notification_preferences",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    academyId: uuid("academy_id").notNull(),
+    userId: uuid("user_id").notNull(),
+    attendance: boolean("attendance").notNull().default(true),
+    notices: boolean("notices").notNull().default(true),
+    progress: boolean("progress").notNull().default(true),
+    classReminders: boolean("class_reminders").notNull().default(true),
+    createdAt: timestamp("created_at", { withTimezone: true, mode: "date" }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true, mode: "date" }).notNull().defaultNow(),
+  },
+  (table) => [
+    uniqueIndex("notification_preferences_user_uq").on(table.userId),
+    foreignKey({
+      name: "notification_preferences_user_academy_fk",
+      columns: [table.userId, table.academyId],
+      foreignColumns: [users.id, users.academyId],
+    }).onDelete("cascade"),
   ],
 );
 
@@ -1074,6 +1098,7 @@ export const trainingSessions = pgTable(
     endsAt: timestamp("ends_at", { withTimezone: true, mode: "date" }).notNull(),
     venue: varchar("venue", { length: 160 }),
     status: sessionStatus("status").notNull().default("scheduled"),
+    coachReminderSentAt: timestamp("coach_reminder_sent_at", { withTimezone: true, mode: "date" }),
     createdBy: uuid("created_by").notNull(),
     createdAt: timestamp("created_at", { withTimezone: true, mode: "date" }).notNull().defaultNow(),
     updatedAt: timestamp("updated_at", { withTimezone: true, mode: "date" }).notNull().defaultNow(),

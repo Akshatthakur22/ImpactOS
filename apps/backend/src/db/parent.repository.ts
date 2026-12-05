@@ -544,6 +544,61 @@ export function createParentRepository(db: Database) {
         .orderBy(desc(guardianConsents.createdAt));
     },
 
+    /** Record a parent's consent for one linked child, e.g. after withdrawing it or for a newly linked child. */
+    async grantConsent(input: {
+      academyId: string;
+      userId: string;
+      studentId: string;
+      policyVersion: string;
+      ipAddress: string | null;
+      userAgent: string | null;
+      now: Date;
+    }) {
+      return db.transaction(async (tx) => {
+        const [guardian] = await tx
+          .select({ id: guardians.id })
+          .from(guardians)
+          .where(and(eq(guardians.userId, input.userId), eq(guardians.academyId, input.academyId)))
+          .limit(1);
+        if (!guardian) throw new ParentRepositoryError("GUARDIAN_NOT_FOUND");
+
+        const [link] = await tx
+          .select({ id: studentGuardians.id, consentStatus: studentGuardians.consentStatus })
+          .from(studentGuardians)
+          .where(
+            and(
+              eq(studentGuardians.guardianId, guardian.id),
+              eq(studentGuardians.studentId, input.studentId),
+              eq(studentGuardians.academyId, input.academyId),
+            ),
+          )
+          .limit(1);
+        if (!link) throw new ParentRepositoryError("STUDENT_NOT_LINKED");
+        // Already given: keep the existing record rather than adding a duplicate.
+        if (link.consentStatus === "granted") return { granted: true };
+
+        await tx
+          .update(studentGuardians)
+          .set({ consentStatus: "granted", consentUpdatedAt: input.now })
+          .where(eq(studentGuardians.id, link.id));
+        await tx.insert(guardianConsents).values({
+          academyId: input.academyId,
+          guardianId: guardian.id,
+          studentId: input.studentId,
+          userId: input.userId,
+          consentType: "dpdp_minor_data_processing",
+          policyVersion: input.policyVersion,
+          status: "granted",
+          ipAddress: input.ipAddress,
+          userAgent: input.userAgent,
+          grantedAt: input.now,
+          createdAt: input.now,
+          updatedAt: input.now,
+        });
+        return { granted: true };
+      });
+    },
+
     async withdrawConsent(input: {
       academyId: string;
       userId: string;

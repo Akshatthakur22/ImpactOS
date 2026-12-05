@@ -30,7 +30,7 @@ The Admissions overview uses live records. “New inquiries · 30 days” and so
 
 ## Google Forms
 
-Google Forms synchronization is **not implemented yet**. The repository does not identify a linked response sheet, a stable Google response identifier, a service account, an academy mapping, or a deployment scheduler. Before enabling it, link the form to a Google Sheet, choose service-account or OAuth access limited to that spreadsheet, define and verify a header-to-field mapping, and select a scheduler supported by the API deployment. Do not put Google credentials in the admin or mobile environment files. No sync is reported as live by the current API.
+Google Forms synchronization is **not implemented yet**. The repository does not identify a linked response sheet, a stable Google response identifier, a service account, an academy mapping, or a deployment scheduler. Before enabling it, link the form to a Google Sheet, choose service-account or OAuth access limited to that spreadsheet, define and verify a header-to-field mapping, and select a scheduler supported by the API deployment. Do not put Google credentials in the web app environment files. No sync is reported as live by the current API.
 
 ## Migration and local verification
 
