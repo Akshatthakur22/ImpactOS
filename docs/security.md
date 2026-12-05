@@ -26,4 +26,4 @@
 
 ## Before first production release
 
-Add account recovery and verification requirements, staff permission management, CSRF tests for deployed origins, audit trails, retention/export/deletion workflows, dependency scanning, security review, backup restoration tests, and an operational owner bootstrap procedure that does not use the local-only command.
+Add account recovery and verification requirements, staff permission management, CSRF tests for deployed origins, audit trails, retention/export/deletion workflows, dependency scanning, security review, and backup restoration tests. The operational owner setup (`db:setup-owner`) is interactive, never reads the password from the environment, and refuses to run once any user exists.

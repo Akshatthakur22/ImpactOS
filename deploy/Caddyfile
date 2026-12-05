@@ -1,0 +1,19 @@
+# One HTTPS address serves both the web app and the API, so the sign-in cookie is
+# same-origin and no cross-origin requests are needed. Caddy obtains and renews the
+# certificate automatically once DNS for {$DOMAIN} points at this server.
+{$DOMAIN} {
+	encode zstd gzip
+
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		-Server
+	}
+
+	handle /api/* {
+		reverse_proxy api:4000
+	}
+
+	handle {
+		reverse_proxy web:3000
+	}
+}

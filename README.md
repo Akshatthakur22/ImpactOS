@@ -7,6 +7,7 @@ SportDesk is a modular academy operations system being built for Impact Fit Acad
 - `apps/admin` — Next.js 16 web application: the administrator workspace plus the coach (`/coach`) and parent (`/parent`) apps, which install as a Progressive Web App (PWA).
 - `apps/backend` — Express API, Drizzle schema, and migrations.
 - `packages/contracts` — shared Zod request and response contracts.
+- `deploy` — production Docker Compose stack (PostgreSQL, API, web app, and Caddy for HTTPS) and the server setup guide.
 
 ## Product design reference
 
@@ -33,7 +34,7 @@ npm install --global pnpm@12.14.0
 3. Install packages: `pnpm install`.
 4. Apply the checked-in migrations: `pnpm --filter @sportdesk/backend db:migrate`.
 5. Set the local academy and owner bootstrap values in `.env`, then run `pnpm --filter @sportdesk/backend db:bootstrap-owner`. This command refuses to run in production and will not add another user if the database already has one.
-6. To populate a local product-review dataset, run `ALLOW_DEMO_SEED=true pnpm --filter @sportdesk/backend db:seed-demo`. This adds four demo coaches, four parent logins linked to five students, four batches, several weeks of sessions and attendance, visible feedback, sample fee records, an expense, and an announcement. The command refuses production, requires explicit opt-in, never deletes data, and only runs once per academy. Demo password: `ImpactDemo!2026` (all records are synthetic).
+6. To populate a local product-review dataset, run `ALLOW_DEMO_SEED=true pnpm --filter @sportdesk/backend db:seed-demo`. This adds four demo coaches, four parent logins linked to five students, four batches, several weeks of sessions and attendance, visible feedback, sample fee records, an expense, and an announcement. The command refuses production, requires explicit opt-in, never deletes data, and only runs once per academy. Demo password: `ImpactCoach!2026` (all records are synthetic).
 7. Start the API and web app: `pnpm dev`. Owners and staff land on the admin workspace; coaches are sent to `/coach` and parents to `/parent`. Parents redeem an invite code at `/invite`.
 8. To try the coach or parent app on a phone, follow [Test on a phone](#test-on-a-phone).
 
@@ -68,6 +69,10 @@ Phones allow installing, location check-in, and notifications only on HTTPS page
 While the tunnel runs, anyone with its address can reach your development server. Use the demo data, and stop the tunnel when you're done. Quick tunnels get a new address each time, so repeat step 3 when it changes.
 
 In production, either serve the API on a sibling subdomain (`app.example.com` and `api.example.com`) with `WEB_ORIGIN` set to the app's address, or route `/api/v1` to the API from the same host through your reverse proxy.
+
+## Deploy to production
+
+[`deploy/README.md`](deploy/README.md) sets up the whole product on one server with Docker Compose: PostgreSQL, the API, the web app, and Caddy for automatic HTTPS on a single address. It covers an Oracle Cloud free-tier server, first owner setup (`db:setup-owner`, which only runs on an empty database), updates, and backups.
 
 ## Checks
 

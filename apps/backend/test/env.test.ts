@@ -25,6 +25,21 @@ describe("environment configuration", () => {
     expect(parsed.SESSION_TTL_DAYS).toBe(30);
   });
 
+  it("treats blank optional email and admissions settings as unset", () => {
+    const parsed = loadEnv({
+      DATABASE_URL: "postgresql://localhost/sportdesk",
+      JWT_ACCESS_SECRET: "a-test-secret-with-more-than-thirty-two-characters",
+      RESEND_API_KEY: "",
+      EMAIL_FROM: "",
+      PUBLIC_ADMISSIONS_ACADEMY_ID: "",
+      PUBLIC_ADMISSIONS_WEB_ORIGIN: "",
+    } as NodeJS.ProcessEnv);
+    expect(parsed.RESEND_API_KEY).toBeUndefined();
+    expect(parsed.EMAIL_FROM).toBeUndefined();
+    expect(parsed.PUBLIC_ADMISSIONS_ACADEMY_ID).toBeUndefined();
+    expect(parsed.PUBLIC_ADMISSIONS_WEB_ORIGIN).toBeUndefined();
+  });
+
   it("turns web push on only when all three VAPID settings are present", () => {
     const base = {
       DATABASE_URL: "postgresql://localhost/sportdesk",
@@ -41,7 +56,9 @@ describe("environment configuration", () => {
 
     expect(() =>
       loadEnv({ ...base, WEB_PUSH_SUBJECT: "mailto:ops@example.test" } as NodeJS.ProcessEnv),
-    ).toThrow("Set WEB_PUSH_VAPID_PUBLIC_KEY, WEB_PUSH_VAPID_PRIVATE_KEY, and WEB_PUSH_SUBJECT together.");
+    ).toThrow(
+      "Set WEB_PUSH_VAPID_PUBLIC_KEY, WEB_PUSH_VAPID_PRIVATE_KEY, and WEB_PUSH_SUBJECT together.",
+    );
 
     const configured = loadEnv({
       ...base,
