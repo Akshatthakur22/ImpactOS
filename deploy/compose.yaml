@@ -46,7 +46,7 @@ services:
   # Applies checked-in migrations, then exits. The API waits for it to succeed.
   migrate:
     build: *api-build
-    image: sportdesk-api:latest
+    image: ${API_IMAGE:-sportdesk-api:latest}
     command: ["node_modules/.bin/drizzle-kit", "migrate"]
     environment: *api-environment
     depends_on:
@@ -56,7 +56,7 @@ services:
 
   api:
     build: *api-build
-    image: sportdesk-api:latest
+    image: ${API_IMAGE:-sportdesk-api:latest}
     restart: unless-stopped
     environment: *api-environment
     depends_on:
@@ -69,7 +69,7 @@ services:
       dockerfile: apps/admin/Dockerfile
       args:
         NEXT_PUBLIC_API_URL: /api/v1
-    image: sportdesk-web:latest
+    image: ${WEB_IMAGE:-sportdesk-web:latest}
     restart: unless-stopped
     depends_on:
       - api
