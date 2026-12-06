@@ -127,13 +127,6 @@ button:disabled {
   padding: 24px clamp(16px, 3vw, 40px) 48px;
 }
 
-.sd-surface {
-  border: 1px solid var(--line);
-  border-radius: var(--radius-card);
-  background: var(--surface);
-  box-shadow: var(--shadow-soft);
-}
-
 .sd-eyebrow {
   color: var(--muted);
   font-size: 11px;
@@ -143,36 +136,10 @@ button:disabled {
   text-transform: uppercase;
 }
 
-.sd-page-title {
-  color: var(--foreground);
-  font-size: clamp(24px, 2vw, 30px);
-  font-weight: 700;
-  letter-spacing: -0.03em;
-  line-height: 1.2;
-}
-
-.sd-section-title {
-  color: var(--foreground);
-  font-size: 15px;
-  font-weight: 650;
-  letter-spacing: -0.015em;
-  line-height: 1.35;
-}
-
 .workspace-panel > .sd-page {
   max-width: none;
   margin: 0;
   padding: 22px 0 36px;
-}
-
-.students-fixed-shell {
-  height: 100dvh;
-  overflow: hidden;
-}
-
-.students-fixed-shell > div {
-  height: 100%;
-  min-height: 0;
 }
 
 .students-workspace,
@@ -199,21 +166,6 @@ button:disabled {
 }
 
 @media (max-width: 1279px) {
-  .students-fixed-shell {
-    height: auto;
-    min-height: 100dvh;
-    overflow: visible;
-  }
-
-  .students-fixed-shell > div {
-    height: auto;
-    min-height: 100dvh;
-  }
-
-  .students-fixed-shell main {
-    overflow: visible;
-  }
-
   .students-workspace,
   .workspace-panel > .sd-page.students-workspace {
     height: auto;
@@ -343,6 +295,49 @@ button:disabled {
 /* Loaders fade in so a fast load never flashes them. */
 .sd-fade-in {
   animation: sd-fade-in 0.2s ease-out both;
+}
+/* App-open intro (components/brand/launch-intro.tsx), shown only while <html data-launch>. */
+#sd-launch {
+  display: none;
+}
+html[data-launch] #sd-launch {
+  position: fixed;
+  inset: 0;
+  z-index: 2147483647;
+  display: grid;
+  place-items: center;
+  background: var(--brand-ink);
+  animation: sd-launch-out 0.35s 1s ease-in both;
+}
+.sd-launch-run {
+  stroke-dasharray: 24 176;
+  stroke-dashoffset: 24;
+  animation: sd-run 0.85s 0.1s cubic-bezier(0.55, 0.1, 0.35, 1) both;
+}
+.sd-launch-run.sd-second {
+  animation-delay: 0.22s;
+}
+.sd-launch-mark,
+.sd-launch-ring {
+  transform-box: view-box;
+  transform-origin: 129px 128px;
+}
+.sd-launch-mark {
+  animation: sd-launch-beat 0.45s 0.75s cubic-bezier(0.3, 1.6, 0.5, 1) both;
+}
+.sd-launch-ring {
+  animation: sd-launch-ring 0.8s 0.55s ease-out both;
+}
+@keyframes sd-launch-beat {
+  50% { transform: scale(1.07); }
+}
+@keyframes sd-launch-ring {
+  0% { transform: scale(0.9); opacity: 0; }
+  15% { opacity: 0.6; }
+  100% { transform: scale(1.4); opacity: 0; }
+}
+@keyframes sd-launch-out {
+  to { opacity: 0; visibility: hidden; }
 }
 @keyframes sd-run {
   from { stroke-dashoffset: 24; }

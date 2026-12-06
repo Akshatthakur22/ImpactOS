@@ -4,8 +4,6 @@ import {
   ApiErrorSchema,
   AdminAttendanceEntrySchema,
   ProgressEntrySchema,
-  AttendanceSessionSummarySchema,
-  AttendanceCorrectionEntrySchema,
   CoachSchema,
   CoachProfileDetailSchema,
   CorrectAttendanceRequestSchema,
@@ -340,49 +338,12 @@ export async function getAllAttendance(
   }
 }
 
-export async function getAttendanceSessions(
-  token: string,
-  refresh: RefreshSession,
-  from: Date,
-  to: Date,
-  batchId?: string,
-) {
-  const query = new URLSearchParams({
-    from: from.toISOString(),
-    to: to.toISOString(),
-    ...(batchId ? { batchId } : {}),
-  });
-  return requestData(
-    `/attendance/sessions?${query}`,
-    (value: unknown) => ({
-      sessions: (value as { sessions: unknown[] }).sessions.map((item) =>
-        AttendanceSessionSummarySchema.parse(item),
-      ),
-    }),
-    token,
-    refresh,
-  );
-}
-
 export async function getProgressEntries(token: string, refresh: RefreshSession) {
   return requestData(
     "/progress",
     (value: unknown) => ({
       entries: (value as { entries: unknown[] }).entries.map((item) =>
         ProgressEntrySchema.parse(item),
-      ),
-    }),
-    token,
-    refresh,
-  );
-}
-
-export async function getAttendanceCorrections(token: string, refresh: RefreshSession, id: string) {
-  return requestData<{ corrections: ReturnType<typeof AttendanceCorrectionEntrySchema.parse>[] }>(
-    `/attendance/${id}/corrections`,
-    (value: unknown) => ({
-      corrections: (value as { corrections: unknown[] }).corrections.map((record) =>
-        AttendanceCorrectionEntrySchema.parse(record),
       ),
     }),
     token,

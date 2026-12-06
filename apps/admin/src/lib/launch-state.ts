@@ -46,3 +46,15 @@ export function readLaunch(): LaunchState | null {
  * to their workspace (served from the device by the service worker) instead of waiting on "/".
  */
 export const LAUNCH_REDIRECT_SCRIPT = `try{var s=JSON.parse(localStorage.getItem(${JSON.stringify(KEY)})||"null");if(s&&${JSON.stringify(HOMES)}.indexOf(s.home)>-1)location.replace(s.home)}catch(e){}`;
+
+const OPENED_KEY = "sportdesk.opened";
+
+/**
+ * The app-open intro (see components/brand/launch-intro.tsx). Runs at the top of every page,
+ * before anything paints, and shows the intro only when the installed app is opened: not in a
+ * browser tab, not when someone turns on "reduce motion", and once per launch (sessionStorage
+ * starts empty each time the app is opened, and survives reloads). On "/" for a returning user it
+ * waits, because that page is about to move to their workspace, where the intro then plays.
+ * Removed again after it finishes, without waiting for the app's JavaScript.
+ */
+export const LAUNCH_INTRO_SCRIPT = `try{var d=document.documentElement,m=window.matchMedia;if(((m&&m("(display-mode: standalone)").matches)||navigator.standalone===true)&&!(m&&m("(prefers-reduced-motion: reduce)").matches)&&!sessionStorage.getItem(${JSON.stringify(OPENED_KEY)})){var s=null;try{s=JSON.parse(localStorage.getItem(${JSON.stringify(KEY)})||"null")}catch(e){}if(!(location.pathname==="/"&&s&&${JSON.stringify(HOMES)}.indexOf(s.home)>-1)){sessionStorage.setItem(${JSON.stringify(OPENED_KEY)},"1");d.setAttribute("data-launch","");setTimeout(function(){d.removeAttribute("data-launch")},1500)}}}catch(e){}`;
