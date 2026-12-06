@@ -18,7 +18,7 @@ import {
 
 const unavailableText: Record<Exclude<PushAvailability, "available">, string> = {
   "needs-install":
-    "On iPhone and iPad, add SportDesk to your Home Screen first, then open it from there to turn on notifications.",
+    "On iPhone and iPad, add Sport Desk to your Home Screen first, then open it from there to turn on notifications.",
   unsupported: "This browser can’t show notifications. Try Chrome, Edge, Firefox, or Safari.",
   blocked:
     "Notifications are blocked for this site. Allow them in your browser or phone settings, then come back here.",

@@ -2,6 +2,8 @@ import Link from "next/link";
 import type { ReactNode, TextareaHTMLAttributes } from "react";
 import { Icon, type IconName } from "@/components/ui/icon";
 import { cn } from "@/lib/cn";
+import { PageLoader } from "@/components/brand/page-loader";
+import { BrandError, BrandSuccess } from "@/components/brand/animations";
 
 export function PageHeading({
   title,
@@ -125,29 +127,31 @@ export function Notice({
   const styles = {
     error: "border-[#f6d4d1] bg-[#fff5f4] text-[#a3271d]",
     success: "border-[#cdebd5] bg-[#f1fbf3] text-[#1d6b31]",
-    info: "border-[#cfe3ff] bg-accent-soft text-[#0b4fa3]",
+    info: "border-[#cfe3ff] bg-[#F0F7FF] text-[#0b4fa3]",
     warning: "border-[#ffe1b8] bg-[#fff8ee] text-[#8a4b00]",
   }[tone];
-  const icon: IconName = tone === "error" ? "alert" : tone === "success" ? "check" : "alert";
   return (
     <div
       role={tone === "error" ? "alert" : "status"}
       className={cn("mb-4 flex items-start gap-3 rounded-2xl border px-4 py-3 text-sm", styles)}
     >
-      <Icon name={icon} size={17} className="mt-0.5 shrink-0" />
+      {/* Saved and failed get the brand's success and error animations; they play once. */}
+      {tone === "success" ? (
+        <BrandSuccess key={typeof children === "string" ? children : undefined} size={26} className="-my-0.5 shrink-0" />
+      ) : tone === "error" ? (
+        <BrandError key={typeof children === "string" ? children : undefined} size={22} className="mt-0.5 shrink-0" />
+      ) : (
+        <Icon name="alert" size={17} className="mt-0.5 shrink-0" />
+      )}
       <div className="min-w-0 flex-1 leading-6">{children}</div>
       {action}
     </div>
   );
 }
 
-export function Spinner({ label }: { label: string }) {
-  return (
-    <div role="status" className="flex items-center justify-center gap-3 py-10 text-sm text-text-secondary">
-      <span className="h-5 w-5 animate-spin rounded-full border-2 border-line border-t-accent" />
-      {label}
-    </div>
-  );
+/** Loading state for a page or section: the brand loader, shown only if the wait passes 300 ms. */
+export function Spinner({ label, onRetry }: { label: string; onRetry?: () => void }) {
+  return <PageLoader label={label} onRetry={onRetry} />;
 }
 
 export function BackLink({ href, label }: { href: string; label: string }) {
@@ -183,7 +187,7 @@ export function TextArea(
     <textarea
       {...props}
       className={cn(
-        "w-full rounded-xl border border-line bg-white px-3.5 py-3 text-[15px] leading-6 text-foreground shadow-sm outline-none transition placeholder:text-muted focus:border-accent focus:ring-4 focus:ring-[#007aff1f]",
+        "w-full rounded-xl border border-line bg-white px-3.5 py-3 text-[15px] leading-6 text-foreground shadow-sm outline-none transition placeholder:text-muted focus:border-accent focus:ring-4 focus:ring-accent/10",
         props.className,
       )}
     />

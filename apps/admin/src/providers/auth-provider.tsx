@@ -11,6 +11,7 @@ import {
 } from "react";
 import type { AuthData, PublicUser } from "@sportdesk/contracts";
 import { loginWithPassword, logoutWebSession, refreshWebSession } from "@/lib/auth-api";
+import { forgetLaunch, rememberLaunch } from "@/lib/launch-state";
 
 type AuthContextValue = {
   user: PublicUser | null;
@@ -35,6 +36,7 @@ function applyAuth(
   setUser(data.user);
   setToken(data.accessToken);
   setExpiry(Date.parse(data.expiresAt));
+  rememberLaunch(data.user);
 }
 
 export function AuthProvider({ children }: { children: ReactNode }) {
@@ -48,6 +50,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     try {
       const data = await refreshWebSession();
       if (!data) {
+        forgetLaunch();
         setUser(null);
         setAccessToken(null);
         setExpiresAt(null);
@@ -110,6 +113,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     try {
       await logoutWebSession();
     } finally {
+      forgetLaunch();
       setUser(null);
       setAccessToken(null);
       setExpiresAt(null);

@@ -86,7 +86,10 @@ test("coach records attendance, including while offline, and it syncs on reconne
   await expect(page).toHaveURL(/\/coach$/);
   await expect(page.getByRole("heading", { name: "Hello, Priya" })).toBeVisible();
   // Tokens and refresh credentials never land in web storage.
-  expect(await page.evaluate(() => Object.keys(localStorage))).toEqual([]);
+  // The only thing kept is where to open next launch (home path and academy name), never a credential.
+  const stored = await page.evaluate(() => ({ ...localStorage }));
+  expect(Object.keys(stored)).toEqual(["sportdesk.launch"]);
+  expect(Object.keys(JSON.parse(stored["sportdesk.launch"] ?? "{}")).sort()).toEqual(["academyName", "home"]);
 
   await page.getByRole("link", { name: /Morning group/ }).first().click();
   await expect(page).toHaveURL(new RegExp(`/coach/classes/${sessionId}$`));

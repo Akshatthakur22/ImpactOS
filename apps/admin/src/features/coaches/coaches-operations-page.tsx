@@ -162,7 +162,7 @@ export default function CoachesOperationsPage() {
         </div>
       )}
       {notice && (
-        <div role="status" className="flex items-center justify-between rounded-xl border border-[#cce3dd] bg-[#eff8f5] px-4 py-3 text-sm text-accent">
+        <div role="status" className="flex items-center justify-between rounded-xl border border-[#cce3dd] bg-[#eff8f5] px-4 py-3 text-sm text-[#1d6b31]">
           <span>{notice}</span>
           <button type="button" onClick={() => setNotice(null)} className="text-xs font-semibold hover:underline">Dismiss</button>
         </div>
@@ -217,7 +217,7 @@ export default function CoachesOperationsPage() {
         {/* Action Button: + Add Coach */}
         {canManage && (
           <Button
-            className="bg-[#007AFF] text-white hover:bg-[#0066D6] shadow-sm font-semibold rounded-xl"
+            className="bg-accent text-white hover:bg-accent-strong shadow-sm font-semibold rounded-xl"
             onClick={() => setIsAddOpen(true)}
           >
             <Icon name="plus" size={16} />
@@ -251,7 +251,7 @@ export default function CoachesOperationsPage() {
                         {coach.displayName.slice(0, 1)}
                       </div>
                       <div>
-                        <Link href={`/coaches/${coach.id}`} className="font-semibold text-foreground text-sm hover:text-[#007AFF]">
+                        <Link href={`/coaches/${coach.id}`} className="font-semibold text-foreground text-sm hover:text-accent">
                           {coach.displayName}
                         </Link>
                         <p className="text-muted text-[11px]">{coach.email}</p>
@@ -261,7 +261,7 @@ export default function CoachesOperationsPage() {
 
                   {/* Specialization Badge */}
                   <td className="px-4 py-3.5">
-                    <span className="inline-flex rounded-md bg-[#eff6ff] px-2.5 py-1 text-[11px] font-semibold text-[#0066D6]">
+                    <span className="inline-flex rounded-md bg-[#eff6ff] px-2.5 py-1 text-[11px] font-semibold text-accent-strong">
                       {coach.specialization}
                     </span>
                   </td>
@@ -284,7 +284,7 @@ export default function CoachesOperationsPage() {
                       <div className="h-2 flex-1 rounded-full bg-[#f1f5f9] overflow-hidden">
                         <div
                           className={`h-full rounded-full ${
-                            coach.workloadPct > 85 ? "bg-[#f59e0b]" : "bg-[#007AFF]"
+                            coach.workloadPct > 85 ? "bg-[#f59e0b]" : "bg-accent"
                           }`}
                           style={{ width: `${coach.workloadPct}%` }}
                         />
@@ -416,7 +416,7 @@ export default function CoachesOperationsPage() {
                 <Button type="button" variant="outline" onClick={() => setIsAddOpen(false)} disabled={busy}>
                   Cancel
                 </Button>
-                <Button type="submit" className="bg-[#007AFF] text-white hover:bg-[#0066D6]" disabled={busy || !form.displayName || !form.email}>
+                <Button type="submit" className="bg-accent text-white hover:bg-accent-strong" disabled={busy || !form.displayName || !form.email}>
                   {busy ? "Creating…" : "Save Coach"}
                 </Button>
               </div>
@@ -471,7 +471,7 @@ export default function CoachesOperationsPage() {
                   Close
                 </Button>
                 <Button
-                  className="bg-[#007AFF] text-white hover:bg-[#0066D6]"
+                  className="bg-accent text-white hover:bg-accent-strong"
                   onClick={() => {
                     setNotice(`Working schedule saved for ${selectedCoach.displayName}.`);
                     setIsAvailabilityOpen(false);

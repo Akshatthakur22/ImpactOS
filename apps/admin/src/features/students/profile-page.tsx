@@ -20,13 +20,14 @@ import {
 } from "@/lib/academy-api";
 import { createGuardianInvite, revokeGuardianInvite } from "@/lib/operations-api";
 import { InviteShareCard } from "./invite-share-card";
+import { PageLoader } from "@/components/brand/page-loader";
 
 const statuses: StudentStatus[] = ["lead", "pending", "active", "suspended", "completed", "withdrawn"];
 const label: Record<StudentStatus, string> = {
   lead: "Lead", pending: "Pending", active: "Active", suspended: "Suspended", completed: "Completed", withdrawn: "Withdrawn",
 };
-const selectClass = "student-select h-10 w-full rounded-lg border border-line bg-white px-3 text-sm outline-none focus:border-accent focus:ring-4 focus:ring-[#176e6718]";
-const fieldClass = "h-10 w-full rounded-lg border border-line bg-white px-3 text-sm outline-none focus:border-accent focus:ring-4 focus:ring-[#176e6718]";
+const selectClass = "student-select h-10 w-full rounded-lg border border-line bg-white px-3 text-sm outline-none focus:border-accent focus:ring-4 focus:ring-accent/10";
+const fieldClass = "h-10 w-full rounded-lg border border-line bg-white px-3 text-sm outline-none focus:border-accent focus:ring-4 focus:ring-accent/10";
 
 export default function StudentProfilePage({ studentId }: { studentId: string }) {
   const router = useRouter();
@@ -136,9 +137,9 @@ export default function StudentProfilePage({ studentId }: { studentId: string })
         </div>
         {student && canWrite && <div className="flex gap-2"><Button variant="outline" onClick={startEdit}>Edit profile</Button><Button variant="outline" onClick={() => void remove()}>Delete</Button></div>}
       </div>
-      {(error || notice) && <div role={error ? "alert" : "status"} className={`mb-4 rounded-lg border px-4 py-3 text-sm ${error ? "border-[#f1d8d2] bg-[#fff7f5] text-[#984d3f]" : "border-[#cce3dd] bg-[#eff8f5] text-accent"}`}>{error ?? notice}<button className="float-right" onClick={() => { setError(null); setNotice(null); }}>×</button></div>}
+      {(error || notice) && <div role={error ? "alert" : "status"} className={`mb-4 rounded-lg border px-4 py-3 text-sm ${error ? "border-[#f1d8d2] bg-[#fff7f5] text-[#984d3f]" : "border-[#cce3dd] bg-[#eff8f5] text-[#1d6b31]"}`}>{error ?? notice}<button className="float-right" onClick={() => { setError(null); setNotice(null); }}>×</button></div>}
       {invite && <InviteShareCard invite={invite} onDismiss={() => setInvite(null)} className="mb-4" />}
-      {loading ? <div className="rounded-xl border border-line bg-white p-8 text-sm text-muted">Loading student record…</div> : !student ? <div className="rounded-xl border border-line bg-white p-8"><h1 className="text-lg font-semibold">Student not found</h1><p className="mt-1 text-sm text-muted">This record may have been removed or you may not have access to it.</p></div> : <>
+      {loading ? <PageLoader label="Loading student record…" size={48} className="min-h-[160px]" /> : !student ? <div className="rounded-xl border border-line bg-white p-8"><h1 className="text-lg font-semibold">Student not found</h1><p className="mt-1 text-sm text-muted">This record may have been removed or you may not have access to it.</p></div> : <>
         <header className="mb-5 flex flex-wrap items-center gap-4 rounded-2xl border border-line bg-white p-5 sm:p-6">
           <span className="grid h-14 w-14 place-items-center rounded-full bg-[#e8f2ef] text-lg font-semibold text-accent">{student.firstName[0]}{student.lastName[0]}</span>
           <div className="min-w-0 flex-1"><h1 className="truncate text-2xl font-semibold tracking-tight">{student.firstName} {student.lastName}</h1><p className="mt-1 text-sm text-muted">Added {new Date(student.createdAt).toLocaleDateString()}</p></div>

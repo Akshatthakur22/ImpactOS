@@ -22,6 +22,7 @@ import {
 } from "@/lib/operations-api";
 import { useAuth } from "@/hooks/use-auth";
 import { academyDate } from "@/lib/academy-time";
+import { PageLoader } from "@/components/brand/page-loader";
 
 type SportTheme = {
   bg: string;
@@ -376,7 +377,7 @@ export default function ClassesBatchesPage() {
         </div>
       )}
       {notice && (
-        <div role="status" className="flex items-center justify-between rounded-xl border border-[#cce3dd] bg-[#eff8f5] px-4 py-3 text-sm text-accent">
+        <div role="status" className="flex items-center justify-between rounded-xl border border-[#cce3dd] bg-[#eff8f5] px-4 py-3 text-sm text-[#1d6b31]">
           <span>{notice}</span>
           <button type="button" onClick={() => setNotice(null)} className="text-xs font-semibold hover:underline">Dismiss</button>
         </div>
@@ -452,7 +453,7 @@ export default function ClassesBatchesPage() {
         {/* Action Button: + Add Class */}
         {canManage && (
           <Button
-            className="bg-[#007AFF] text-white hover:bg-[#0066D6] shadow-sm font-semibold rounded-xl"
+            className="bg-accent text-white hover:bg-accent-strong shadow-sm font-semibold rounded-xl"
             onClick={() => setIsAddOpen(true)}
           >
             <Icon name="plus" size={16} />
@@ -480,9 +481,7 @@ export default function ClassesBatchesPage() {
             <tbody className="divide-y divide-line">
               {loading && (
                 <tr>
-                  <td colSpan={8} className="py-12 text-center text-xs text-muted">
-                    Loading classes and batches…
-                  </td>
+                  <td colSpan={8}><PageLoader label="Loading classes and batches…" size={48} className="min-h-[160px]" /></td>
                 </tr>
               )}
               {!loading && filteredClasses.map((item) => {
@@ -680,7 +679,7 @@ export default function ClassesBatchesPage() {
                         type="button"
                         onClick={() => toggleDay(day)}
                         className={`rounded-lg px-2.5 py-1 text-xs font-semibold transition-all ${
-                          isSelected ? "bg-[#007AFF] text-white" : "border border-line bg-[#f8fafb] text-muted hover:text-foreground"
+                          isSelected ? "bg-accent text-white" : "border border-line bg-[#f8fafb] text-muted hover:text-foreground"
                         }`}
                       >
                         {DAYS_SHORT[day]}
@@ -718,7 +717,7 @@ export default function ClassesBatchesPage() {
                 <Button type="button" variant="outline" onClick={() => setIsAddOpen(false)} disabled={busy}>
                   Cancel
                 </Button>
-                <Button type="submit" className="bg-[#007AFF] text-white hover:bg-[#0066D6]" disabled={busy || !formBatchName.trim()}>
+                <Button type="submit" className="bg-accent text-white hover:bg-accent-strong" disabled={busy || !formBatchName.trim()}>
                   {busy ? "Creating…" : "Save Class"}
                 </Button>
               </div>
@@ -791,7 +790,7 @@ export default function ClassesBatchesPage() {
                 <Button type="button" variant="outline" onClick={() => setIsEditOpen(false)} disabled={busy}>
                   Cancel
                 </Button>
-                <Button type="submit" className="bg-[#007AFF] text-white hover:bg-[#0066D6]" disabled={busy}>
+                <Button type="submit" className="bg-accent text-white hover:bg-accent-strong" disabled={busy}>
                   {busy ? "Saving…" : "Save Changes"}
                 </Button>
               </div>

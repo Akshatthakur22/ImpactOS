@@ -1,4 +1,4 @@
-# SportDesk web app image (admin workspace plus the coach and parent PWA).
+# Sport Desk web app image (admin workspace plus the coach and parent PWA).
 # Build from the repository root:
 #   docker build -f apps/admin/Dockerfile --build-arg NEXT_PUBLIC_API_URL=/api/v1 -t sportdesk-web .
 # NEXT_PUBLIC_API_URL is fixed into the build. `/api/v1` means "same address as the web app",

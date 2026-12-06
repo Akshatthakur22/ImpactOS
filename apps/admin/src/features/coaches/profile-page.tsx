@@ -9,6 +9,7 @@ import { Input } from "@/components/ui/input";
 import { useAuth } from "@/hooks/use-auth";
 import { getAcademyCatalog } from "@/lib/academy-api";
 import { assignCoach, deleteCoach, getCoach, unassignCoach, updateCoach } from "@/lib/operations-api";
+import { PageLoader } from "@/components/brand/page-loader";
 
 const field = "h-10 w-full rounded-lg border border-line bg-white px-3 text-sm";
 const labelClass = "space-y-1.5 text-xs font-medium text-muted";
@@ -83,7 +84,7 @@ export default function CoachProfilePage({ coachId }: { coachId: string }) {
     catch { setNotice(`Coach profile ID: ${detail.coach.id}`); }
   }
 
-  if (loading) return <main className="sd-page"><p className="rounded-xl border border-line bg-white p-6 text-sm text-muted">Loading coach profile…</p></main>;
+  if (loading) return <main className="sd-page"><PageLoader label="Loading coach profile…" size={48} className="min-h-[160px]" /></main>;
   if (!detail) return <main className="sd-page"><Link href="/coaches" className="text-sm font-medium text-accent hover:underline">← All coaches</Link>{error && <div role="alert" className="mt-4 rounded-lg border border-[#f1d8d2] bg-[#fff7f5] p-4 text-sm text-[#984d3f]">{error}</div>}<section className="mt-4 rounded-xl border border-line bg-white p-6"><h1 className="text-xl font-semibold">Coach not found</h1><p className="mt-1 text-sm text-muted">This profile may have been removed or you may not have access to it.</p></section></main>;
 
   const coach = detail.coach;
@@ -98,7 +99,7 @@ export default function CoachProfilePage({ coachId }: { coachId: string }) {
   ] as const;
   return <main className="sd-page mx-auto w-full max-w-[1500px] px-4 py-3 sm:px-6 lg:px-8">
     <div className="mb-3 flex items-center justify-between gap-3"><Link href="/coaches" className="text-sm font-medium text-accent hover:underline">← Coach directory</Link>{canWrite && <Button variant="outline" size="sm" onClick={startEdit}>Edit profile</Button>}</div>
-    {(error || notice) && <div role={error ? "alert" : "status"} className={`mb-3 rounded-lg border px-4 py-2.5 text-sm ${error ? "border-[#f1d8d2] bg-[#fff7f5] text-[#984d3f]" : "border-[#cce3dd] bg-[#eff8f5] text-accent"}`}>{error ?? notice}<button className="float-right px-1" aria-label="Dismiss message" onClick={() => { setError(null); setNotice(null); }}>×</button></div>}
+    {(error || notice) && <div role={error ? "alert" : "status"} className={`mb-3 rounded-lg border px-4 py-2.5 text-sm ${error ? "border-[#f1d8d2] bg-[#fff7f5] text-[#984d3f]" : "border-[#cce3dd] bg-[#eff8f5] text-[#1d6b31]"}`}>{error ?? notice}<button className="float-right px-1" aria-label="Dismiss message" onClick={() => { setError(null); setNotice(null); }}>×</button></div>}
     <header className="mb-3 flex flex-wrap items-center gap-3 rounded-xl border border-line bg-white px-4 py-3 sm:px-5"><span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-[#e8f2ef] text-sm font-semibold text-accent">{initials}</span><div className="min-w-0 flex-1"><h1 className="truncate text-xl font-semibold tracking-tight">{coach.displayName}</h1><p className="truncate text-sm text-muted">{coach.email}{coach.phone ? ` · ${coach.phone}` : ""}</p></div><button onClick={() => void copyId()} className="hidden text-xs text-muted hover:text-accent lg:block" title={coach.id}>Profile ID · {coach.id.slice(0, 8)}… ⧉</button><span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${coach.status === "active" ? "bg-[#e9f4ee] text-[#458268]" : "bg-[#f0f1ef] text-[#68736e]"}`}>{coach.status === "active" ? "Active" : "Inactive"}</span></header>
     <section className="mb-3 grid grid-cols-3 gap-2 sm:gap-3">{[{ label: "Class check-ins", value: detail.stats.classesCheckedIn }, { label: "Attendance marks", value: detail.stats.attendanceMarks }, { label: "Progress entries", value: detail.stats.progressEntries }].map((item) => <article key={item.label} className="rounded-xl border border-line bg-white px-3 py-2.5 sm:px-4"><p className="text-[11px] text-muted sm:text-xs">{item.label}</p><p className="mt-0.5 text-lg font-semibold sm:text-xl">{item.value}</p></article>)}</section>
     <nav aria-label="Coach profile sections" className="mb-3 flex gap-1 overflow-x-auto rounded-xl border border-line bg-white p-1">{tabs.map((tab) => <button key={tab.id} aria-current={activeTab === tab.id ? "page" : undefined} onClick={() => setActiveTab(tab.id)} className={`whitespace-nowrap rounded-lg px-3 py-2 text-sm font-medium transition-colors ${activeTab === tab.id ? "bg-[#eaf3f0] text-accent" : "text-muted hover:bg-[#f6f8f7] hover:text-ink"}`}>{tab.label}</button>)}</nav>

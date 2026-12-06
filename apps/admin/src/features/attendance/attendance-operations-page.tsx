@@ -14,6 +14,7 @@ import { getAcademyCatalog, getStudents } from "@/lib/academy-api";
 import { correctAttendance, getAttendance, getSessions } from "@/lib/operations-api";
 import { useAuth } from "@/hooks/use-auth";
 import { academyDate } from "@/lib/academy-time";
+import { PageLoader } from "@/components/brand/page-loader";
 
 type AttendanceRow = {
   id: string; // studentId
@@ -261,7 +262,7 @@ export default function AttendanceOperationsPage() {
         </div>
       )}
       {notice && (
-        <div role="status" className="flex items-center justify-between rounded-xl border border-[#cce3dd] bg-[#eff8f5] px-4 py-3 text-sm text-accent">
+        <div role="status" className="flex items-center justify-between rounded-xl border border-[#cce3dd] bg-[#eff8f5] px-4 py-3 text-sm text-[#1d6b31]">
           <span>{notice}</span>
           <button type="button" onClick={() => setNotice(null)} className="text-xs font-semibold hover:underline">Dismiss</button>
         </div>
@@ -279,7 +280,7 @@ export default function AttendanceOperationsPage() {
               value={selectedDate}
               onChange={(e) => setSelectedDate(e.target.value)}
             />
-            {loading && <span className="inline-block h-2 w-2 animate-ping rounded-full bg-[#007AFF]" title="Syncing..." />}
+            {loading && <span className="inline-block h-2 w-2 animate-ping rounded-full bg-accent" title="Syncing..." />}
           </div>
 
           {/* Batch Selector */}
@@ -407,7 +408,7 @@ export default function AttendanceOperationsPage() {
                 <th className="w-10 px-4 py-3">
                   <input
                     type="checkbox"
-                    className="size-3.5 rounded accent-[#007AFF]"
+                    className="size-3.5 rounded accent-accent"
                     checked={selectedStudentIds.length === roster.length && roster.length > 0}
                     onChange={toggleSelectAll}
                   />
@@ -421,9 +422,7 @@ export default function AttendanceOperationsPage() {
             <tbody className="divide-y divide-line">
               {loading && (
                 <tr>
-                  <td colSpan={5} className="px-4 py-12 text-center text-xs text-muted">
-                    Loading attendance roster…
-                  </td>
+                  <td colSpan={5}><PageLoader label="Loading attendance roster…" size={48} className="min-h-[160px]" /></td>
                 </tr>
               )}
               {!loading && filteredRoster.map((row, idx) => (
@@ -432,7 +431,7 @@ export default function AttendanceOperationsPage() {
                   <td className="px-4 py-3">
                     <input
                       type="checkbox"
-                      className="size-3.5 rounded accent-[#007AFF]"
+                      className="size-3.5 rounded accent-accent"
                       checked={selectedStudentIds.includes(row.id)}
                       onChange={() => toggleStudentCheck(row.id)}
                     />
@@ -529,7 +528,7 @@ export default function AttendanceOperationsPage() {
             </Button>
             <Button
               size="sm"
-              className="bg-[#007AFF] text-white hover:bg-[#0066D6] text-xs font-semibold rounded-lg h-8 px-4 shadow-sm"
+              className="bg-accent text-white hover:bg-accent-strong text-xs font-semibold rounded-lg h-8 px-4 shadow-sm"
               onClick={() => void handleSaveAttendance()}
               disabled={busy || !canManage}
             >

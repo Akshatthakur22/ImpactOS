@@ -192,7 +192,7 @@ export default function FacilitiesOperationsPage() {
         </div>
       )}
       {notice && (
-        <div role="status" className="flex items-center justify-between rounded-xl border border-[#cce3dd] bg-[#eff8f5] px-4 py-3 text-sm text-accent">
+        <div role="status" className="flex items-center justify-between rounded-xl border border-[#cce3dd] bg-[#eff8f5] px-4 py-3 text-sm text-[#1d6b31]">
           <span>{notice}</span>
           <button type="button" onClick={() => setNotice(null)} className="text-xs font-semibold hover:underline">Dismiss</button>
         </div>
@@ -240,7 +240,7 @@ export default function FacilitiesOperationsPage() {
         {/* Action Button: + Add Facility */}
         {canManage && (
           <Button
-            className="bg-[#007AFF] text-white hover:bg-[#0066D6] shadow-sm font-semibold rounded-xl"
+            className="bg-accent text-white hover:bg-accent-strong shadow-sm font-semibold rounded-xl"
             onClick={() => setIsAddOpen(true)}
           >
             <Icon name="plus" size={16} />
@@ -308,7 +308,7 @@ export default function FacilitiesOperationsPage() {
                       <div className="h-2 flex-1 rounded-full bg-[#f1f5f9] overflow-hidden">
                         <div
                           className={`h-full rounded-full ${
-                            f.usagePct > 75 ? "bg-[#007AFF]" : "bg-[#38bdf8]"
+                            f.usagePct > 75 ? "bg-accent" : "bg-[#38bdf8]"
                           }`}
                           style={{ width: `${f.usagePct}%` }}
                         />
@@ -440,7 +440,7 @@ export default function FacilitiesOperationsPage() {
                 <Button type="button" variant="outline" onClick={() => setIsAddOpen(false)} disabled={busy}>
                   Cancel
                 </Button>
-                <Button type="submit" className="bg-[#007AFF] text-white hover:bg-[#0066D6]" disabled={busy || !formName.trim()}>
+                <Button type="submit" className="bg-accent text-white hover:bg-accent-strong" disabled={busy || !formName.trim()}>
                   {busy ? "Saving…" : "Save Facility"}
                 </Button>
               </div>
@@ -494,7 +494,7 @@ export default function FacilitiesOperationsPage() {
                 <Button type="button" variant="outline" onClick={() => setIsEditOpen(false)} disabled={busy}>
                   Cancel
                 </Button>
-                <Button type="submit" className="bg-[#007AFF] text-white hover:bg-[#0066D6]" disabled={busy}>
+                <Button type="submit" className="bg-accent text-white hover:bg-accent-strong" disabled={busy}>
                   {busy ? "Saving…" : "Save Changes"}
                 </Button>
               </div>

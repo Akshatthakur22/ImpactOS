@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { OfflineRetryButton } from "@/features/pwa/offline-retry-button";
 import { BrandMark } from "@/features/portal/portal-splash";
 
-export const metadata: Metadata = { title: "Offline | SportDesk" };
+export const metadata: Metadata = { title: "Offline | Sport Desk" };
 
 /** Served by the service worker when a page is requested without a connection. */
 export default function OfflinePage() {

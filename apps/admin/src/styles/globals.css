@@ -3,50 +3,40 @@
 :root {
   color-scheme: light;
 
-  /* Apple Modern Foundations */
+  /* Sport Desk brand (logo kit v1.0, December 2026) */
+  --brand-red: #E04E39; /* Track Red: the logo and brand graphics. Not for small text on white. */
+  --brand-ink: #101820; /* Ink: text, dark backgrounds, the app icon */
+  --brand-chalk: #F6F3EE; /* Chalk: calm screen background */
+
   --background: #FFFFFF;
   --surface: #FFFFFF;
-  --surface-secondary: #F5F5F7;
+  --surface-secondary: var(--brand-chalk);
   --surface-elevated: #FFFFFF;
 
-  /* Apple Typography & Ink */
-  --foreground: #1D1D1F;
-  --text-secondary: #6E6E73;
-  --muted: #8E8E93;
+  --foreground: var(--brand-ink);
+  --text-secondary: #5F6368;
+  --muted: #80848A;
 
-  /* Apple Neutral Borders & Dividers */
-  --line: #E5E5EA;
-  --line-strong: #D1D1D6;
+  --line: #E7E3DC;
+  --line-strong: #D5D0C7;
 
-  /* Apple Primary Brand Blue & Focus */
-  --accent: #007AFF;
-  --accent-strong: #0066D6;
-  --accent-soft: #EBF5FF;
+  /* Deep Red: buttons with white text, links, selection, focus (passes WCAG AA on white and Chalk) */
+  --accent: #C13A26;
+  --accent-strong: #A3301F;
+  --accent-soft: #FBEDEA;
 
-  /* iOS-Inspired Semantic Accents */
-  --ios-blue: #007AFF;
-  --ios-indigo: #5856D6;
-  --ios-cyan: #34AADC;
-  --ios-lightblue: #5AC8FA;
-  --ios-green: #34C759;
-  --ios-red: #FF2D55;
-  --ios-orange-red: #FF3B30;
-  --ios-orange: #FF9500;
-  --ios-yellow: #FFCC00;
-  --ios-grey: #8E8E93;
-
-  /* Semantic State Tokens */
+  /* Semantic state tokens. Pair state colour with text or an icon: never colour alone. */
   --success: #34C759;
   --warning: #FF9500;
   --danger: #FF3B30;
-  --info: #007AFF;
+  --info: #0369A1;
 
   --radius-sm: 8px;
   --radius-md: 10px;
   --radius-card: 16px;
   --radius-panel: 20px;
-  --shadow-soft: 0 4px 20px rgba(0, 0, 0, 0.04);
-  --shadow-elevated: 0 12px 36px rgba(0, 0, 0, 0.08);
+  --shadow-soft: 0 4px 20px rgba(16, 24, 32, 0.04);
+  --shadow-elevated: 0 12px 36px rgba(16, 24, 32, 0.08);
 }
 
 @theme inline {
@@ -56,6 +46,11 @@
   --color-line: var(--line);
   --color-surface: var(--surface);
   --color-accent: var(--accent);
+  --color-accent-strong: var(--accent-strong);
+  --color-brand-red: var(--brand-red);
+  --color-brand-ink: var(--brand-ink);
+  --color-brand-chalk: var(--brand-chalk);
+  --color-info: var(--info);
   --color-success: var(--success);
   --color-warning: var(--warning);
   --color-danger: var(--danger);
@@ -79,10 +74,9 @@ body {
   color: var(--foreground);
   background: var(--background);
   font-family:
+    var(--font-dm-sans),
     -apple-system,
     BlinkMacSystemFont,
-    "SF Pro Text",
-    "SF Pro Display",
     system-ui,
     "Segoe UI",
     Roboto,
@@ -94,18 +88,21 @@ body {
   font-size: 14px;
   line-height: 1.5;
 }
-button,
-input,
-textarea,
-select {
-  font: inherit;
-}
-button {
-  color: inherit;
-}
-a {
-  color: inherit;
-  text-decoration: none;
+/* In the base layer so utility classes (text-white on a red button, for example) override them. */
+@layer base {
+  button,
+  input,
+  textarea,
+  select {
+    font: inherit;
+  }
+  button {
+    color: inherit;
+  }
+  a {
+    color: inherit;
+    text-decoration: none;
+  }
 }
 :where(a, button, input, textarea, select, summary):focus-visible {
   outline: 2px solid var(--accent);
@@ -265,6 +262,146 @@ button:disabled {
   .sd-page {
     padding-top: 22px;
     padding-bottom: 32px;
+  }
+}
+
+/* Sport Desk logo animations (brand animation kit). Components: src/components/brand. */
+.sd-anim .sd-pop-in,
+.sd-anim .sd-pulse,
+.sd-anim .sd-ring {
+  transform-box: view-box;
+  transform-origin: 129px 128px;
+}
+.sd-run {
+  stroke-dasharray: 24 176;
+  stroke-dashoffset: 24;
+  animation: sd-run 1.5s cubic-bezier(0.55, 0.1, 0.35, 1) infinite;
+}
+.sd-run.sd-second {
+  animation-delay: 0.14s;
+}
+.sd-run.sd-small {
+  stroke-dasharray: 22 178;
+  stroke-dashoffset: 22;
+  animation: sd-run-small 1.1s cubic-bezier(0.55, 0.1, 0.35, 1) infinite;
+}
+.sd-hover-run {
+  stroke-dasharray: 24 176;
+  stroke-dashoffset: 24;
+}
+.sd-hover-run.sd-small {
+  stroke-dasharray: 22 178;
+  stroke-dashoffset: 22;
+}
+.sd-logo-host:hover .sd-hover-run,
+.sd-logo-host:focus-visible .sd-hover-run {
+  animation: sd-run 0.9s cubic-bezier(0.55, 0.1, 0.35, 1) both;
+}
+.sd-logo-host:hover .sd-hover-run.sd-small,
+.sd-logo-host:focus-visible .sd-hover-run.sd-small {
+  animation-name: sd-run-small;
+}
+.sd-logo-host:hover .sd-hover-run.sd-second,
+.sd-logo-host:focus-visible .sd-hover-run.sd-second {
+  animation-delay: 0.08s;
+}
+.sd-cut {
+  stroke-dasharray: 100 110;
+  stroke-dashoffset: 101;
+}
+.sd-draw {
+  animation: sd-draw var(--sd-dur, 0.45s) var(--sd-delay, 0s) cubic-bezier(0.6, 0, 0.3, 1) both;
+}
+.sd-draw.sd-second {
+  --sd-delay: 0.08s;
+}
+.sd-draw-loop {
+  animation: sd-draw-loop 2.4s cubic-bezier(0.6, 0, 0.3, 1) infinite;
+}
+.sd-draw-loop.sd-second {
+  animation-delay: 0.12s;
+}
+.sd-pop-in {
+  animation: sd-pop-in 0.5s cubic-bezier(0.3, 1.5, 0.5, 1) both;
+}
+.sd-pulse {
+  animation: sd-pulse 0.9s 0.35s cubic-bezier(0.3, 1.6, 0.5, 1) both;
+}
+.sd-ring {
+  animation: sd-ring 0.8s 0.45s ease-out both;
+}
+.sd-shake {
+  animation: sd-shake 0.5s cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
+}
+.sd-word {
+  animation: sd-word 0.6s 0.9s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+.sd-fill {
+  clip-path: inset(calc((1 - var(--p, 0)) * 100%) 0 0 0);
+  transition: clip-path 0.4s ease;
+}
+/* Loaders fade in so a fast load never flashes them. */
+.sd-fade-in {
+  animation: sd-fade-in 0.2s ease-out both;
+}
+@keyframes sd-run {
+  from { stroke-dashoffset: 24; }
+  to { stroke-dashoffset: -100; }
+}
+@keyframes sd-run-small {
+  from { stroke-dashoffset: 22; }
+  to { stroke-dashoffset: -100; }
+}
+@keyframes sd-draw {
+  to { stroke-dashoffset: 0; }
+}
+@keyframes sd-draw-loop {
+  0% { stroke-dashoffset: 101; }
+  45%, 55% { stroke-dashoffset: 0; }
+  100% { stroke-dashoffset: -101; }
+}
+@keyframes sd-pop-in {
+  from { transform: scale(0.6); opacity: 0; }
+  to { transform: scale(1); opacity: 1; }
+}
+@keyframes sd-pulse {
+  0% { transform: scale(1); }
+  40% { transform: scale(1.12); }
+  100% { transform: scale(1); }
+}
+@keyframes sd-ring {
+  from { transform: scale(0.8); opacity: 0.6; }
+  to { transform: scale(1.35); opacity: 0; }
+}
+@keyframes sd-shake {
+  10%, 90% { transform: translateX(-3px); }
+  20%, 80% { transform: translateX(6px); }
+  30%, 50%, 70% { transform: translateX(-12px); }
+  40%, 60% { transform: translateX(12px); }
+}
+@keyframes sd-word {
+  from { transform: translateX(-28px); opacity: 0; }
+  to { transform: none; opacity: 1; }
+}
+@keyframes sd-fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  /* Still logo: lanes shown, runners and the success ring hidden. */
+  .sd-anim *,
+  .sd-anim {
+    animation: none !important;
+    transition: none !important;
+  }
+  .sd-anim .sd-cut {
+    stroke-dashoffset: 0;
+  }
+  .sd-anim .sd-ring,
+  .sd-anim .sd-run,
+  .sd-anim .sd-hover-run {
+    display: none;
   }
 }
 

@@ -2,10 +2,12 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import type { ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { Icon, type IconName } from "@/components/ui/icon";
 import { useAppBadge } from "@/features/pwa/app-badge";
-import { BrandMark } from "./portal-splash";
+import { Logo } from "@/components/brand/logo";
+import { PageLoader } from "@/components/brand/page-loader";
+import { readLaunch } from "@/lib/launch-state";
 import { useOnlineStatus } from "./use-online-status";
 
 export type PortalNavItem = {
@@ -53,10 +55,19 @@ export function PortalShell({
     <div className="min-h-dvh bg-surface-secondary text-foreground">
       <header className="sticky top-0 z-30 border-b border-line bg-white/90 pt-[env(safe-area-inset-top)] backdrop-blur supports-[backdrop-filter]:bg-white/80">
         <div className="mx-auto flex h-16 w-full max-w-2xl items-center gap-3 px-4">
-          <BrandMark size="sm" />
           <div className="min-w-0 flex-1">
-            <p className="text-[15px] font-semibold leading-5 tracking-tight">SportDesk</p>
-            <p className="truncate text-xs text-text-secondary">{academyName}</p>
+            <Link
+              href={navItems[0]?.href ?? "/"}
+              className="sd-logo-host inline-flex rounded-md"
+              aria-label="Sport Desk, home"
+            >
+              <Logo height={30} interactive title={null} />
+            </Link>
+            {academyName ? (
+              <p className="mt-0.5 truncate text-xs text-text-secondary">{academyName}</p>
+            ) : (
+              <span aria-hidden="true" className="mt-1.5 block h-2.5 w-28 rounded-full bg-line" />
+            )}
           </div>
           <Link
             href={noticesHref}
@@ -120,5 +131,34 @@ export function PortalShell({
         </ul>
       </nav>
     </div>
+  );
+}
+
+/**
+ * The portal frame shown while the sign-in is checked on launch: the real header and navigation
+ * appear at once (with the academy name remembered from the last visit), and the brand loader fills
+ * the content area. Nothing about the user's data is shown until the API confirms the session.
+ */
+export function PortalShellLoading({
+  navItems,
+  noticesHref,
+  label,
+}: {
+  navItems: readonly PortalNavItem[];
+  noticesHref: string;
+  label: string;
+}) {
+  const [academyName, setAcademyName] = useState("");
+  useEffect(() => setAcademyName(readLaunch()?.academyName ?? ""), []);
+  return (
+    <PortalShell
+      academyName={academyName}
+      navItems={navItems}
+      noticesHref={noticesHref}
+      unreadCount={0}
+      unreadCountKnown={false}
+    >
+      <PageLoader label={label} className="min-h-[50dvh]" />
+    </PortalShell>
   );
 }

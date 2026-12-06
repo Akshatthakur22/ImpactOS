@@ -1,4 +1,4 @@
-# SportDesk API image. Build from the repository root:
+# Sport Desk API image. Build from the repository root:
 #   docker build -f apps/backend/Dockerfile -t sportdesk-api .
 # The same image runs the API (default command) and the database migrations
 # (`node_modules/.bin/drizzle-kit migrate`).

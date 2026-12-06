@@ -4,7 +4,7 @@ This document describes the behavior implemented in the repository as inspected 
 
 ## 1. Product scope at a glance
 
-SportDesk is a single-configured-academy operations system with two applications: the web app (`apps/admin`), which serves the administrator workspace and the installable coach (`/coach`) and parent (`/parent`) apps, and the versioned API/database (`apps/backend`). Shared request/response validation lives in `packages/contracts`.
+Sport Desk is a single-configured-academy operations system with two applications: the web app (`apps/admin`), which serves the administrator workspace and the installable coach (`/coach`) and parent (`/parent`) apps, and the versioned API/database (`apps/backend`). Shared request/response validation lives in `packages/contracts`.
 
 The core operating chain is **Academy → Branch → Discipline/Sport → Program → Batch → Schedule → Session → Attendance**, connected to **Student → Guardian → Enrollment**, with admissions feeding student registration, finance tracking charges/receipts/expenses, progress storing coach observations, and announcements communicating to users.
 

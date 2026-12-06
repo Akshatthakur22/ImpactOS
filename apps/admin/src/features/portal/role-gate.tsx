@@ -15,9 +15,12 @@ import { BrandMark, PortalSplash } from "./portal-splash";
 export function RoleGate({
   role,
   children,
+  fallback,
 }: {
   role: UserRole;
   children: (user: PublicUser) => ReactNode;
+  /** Shown while the session is checked; defaults to the launch screen. */
+  fallback?: ReactNode;
 }) {
   const router = useRouter();
   const { loading, user, sessionRestoreError, refreshSession } = useAuth();
@@ -35,8 +38,16 @@ export function RoleGate({
           <div className="flex justify-center">
             <BrandMark />
           </div>
-          <h1 className="mt-5 text-lg font-semibold">Could not restore your session</h1>
-          <p className="mt-2 text-sm leading-6 text-text-secondary">{sessionRestoreError}</p>
+          <h1 className="mt-5 text-lg font-semibold">
+            {typeof navigator !== "undefined" && !navigator.onLine
+              ? "You’re offline"
+              : "Could not restore your session"}
+          </h1>
+          <p className="mt-2 text-sm leading-6 text-text-secondary">
+            {typeof navigator !== "undefined" && !navigator.onLine
+              ? "Sport Desk needs the internet to check your sign-in. Reconnect and try again."
+              : sessionRestoreError}
+          </p>
           <Button
             className="mt-6 w-full"
             onClick={() => void refreshSession().catch(() => undefined)}
@@ -56,7 +67,7 @@ export function RoleGate({
   }
 
   if (loading || !user || user.role !== role) {
-    return <PortalSplash label="Loading your workspace…" />;
+    return fallback ?? <PortalSplash label="Loading your workspace…" />;
   }
 
   return <>{children(user)}</>;

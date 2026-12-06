@@ -152,7 +152,10 @@ test("owner signs in, adds a student to a batch, and invites the parent", async 
     clientType: "web",
   });
   // Tokens and refresh credentials never land in web storage.
-  expect(await page.evaluate(() => Object.keys(localStorage))).toEqual([]);
+  // The only thing kept is where to open next launch (home path and academy name), never a credential.
+  const stored = await page.evaluate(() => ({ ...localStorage }));
+  expect(Object.keys(stored)).toEqual(["sportdesk.launch"]);
+  expect(Object.keys(JSON.parse(stored["sportdesk.launch"] ?? "{}")).sort()).toEqual(["academyName", "home"]);
   expect(await page.evaluate(() => Object.keys(sessionStorage))).toEqual([]);
 
   await page.getByRole("link", { name: "Students", exact: true }).first().click();

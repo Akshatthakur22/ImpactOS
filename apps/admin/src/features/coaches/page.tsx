@@ -10,6 +10,7 @@ import { getAcademyCatalog } from "@/lib/academy-api";
 import { ApiRequestError } from "@/lib/auth-api";
 import { createCoach, getCoaches } from "@/lib/operations-api";
 import { useAuth } from "@/hooks/use-auth";
+import { PageLoader } from "@/components/brand/page-loader";
 
 const field = "h-10 w-full rounded-lg border border-line bg-white px-3 text-sm";
 const inputLabel = "space-y-1.5 text-xs font-medium text-muted";
@@ -69,7 +70,7 @@ export default function CoachesPage() {
   return <div className="sd-page">
     <PageHeader eyebrow="People · team directory" title="Coaches" description="Coach accounts, academy credentials, assigned batches, schedules and student progress." actions={canManage ? <Button onClick={() => setCreateOpen(true)}>＋ Add coach</Button> : null} />
     {error && <div role="alert" className="mb-4 rounded-xl border border-[#f1d8d2] bg-[#fff7f5] px-4 py-3 text-sm text-[#984d3f]">{error}</div>}
-    {notice && <div role="status" className="mb-4 rounded-xl border border-[#cce3dd] bg-[#eff8f5] px-4 py-3 text-sm text-accent">{notice}</div>}
+    {notice && <div role="status" className="mb-4 rounded-xl border border-[#cce3dd] bg-[#eff8f5] px-4 py-3 text-sm text-[#1d6b31]">{notice}</div>}
     <section className="mb-4 grid gap-3 sm:grid-cols-3">
       {[{ label: "Coach accounts", value: coaches.length }, { label: "Active", value: activeCount }, { label: "Assigned to batches", value: assignedCount }].map((item) => <article key={item.label} className="rounded-xl border border-line bg-white px-4 py-3"><p className="text-xs text-muted">{item.label}</p><p className="mt-1 text-xl font-semibold">{loading ? "—" : item.value}</p></article>)}
     </section>
@@ -82,9 +83,7 @@ export default function CoachesPage() {
       <div className="overflow-auto flex-1"><table className="w-full min-w-[720px] text-left text-sm"><thead className="sticky top-0 z-10 bg-[#f6f8f7] text-[11px] uppercase tracking-wide text-muted shadow-xs"><tr><th className="px-5 py-3 font-semibold">Coach</th><th className="px-4 py-3 font-semibold">Specializations</th><th className="px-4 py-3 font-semibold">Batches</th><th className="px-4 py-3 font-semibold">Status</th><th className="px-5 py-3" /></tr></thead><tbody className="divide-y divide-line">
         {loading && (
           <tr>
-            <td colSpan={5} className="px-5 py-12 text-center text-xs text-muted">
-              Loading coaches…
-            </td>
+            <td colSpan={5}><PageLoader label="Loading coaches…" size={48} className="min-h-[160px]" /></td>
           </tr>
         )}
         {!loading && filtered.map((coach) => <tr key={coach.id} className="hover:bg-[#f7faf8]"><td className="px-5 py-3.5"><Link href={`/coaches/${coach.id}`} className="font-semibold text-ink hover:text-accent hover:underline">{coach.displayName}</Link><p className="mt-0.5 text-xs text-muted">{coach.email}{coach.phone ? ` · ${coach.phone}` : ""}</p></td><td className="px-4 py-3.5 text-xs text-muted">{coach.specializations.join(", ") || "Not added"}</td><td className="px-4 py-3.5 text-xs text-muted">{coach.batchIds.length ? coach.batchIds.map((id) => catalog?.batches.find((batch) => batch.id === id)?.name).filter(Boolean).join(", ") : "No assignments"}</td><td className="px-4 py-3.5"><span className={`rounded-full px-2.5 py-1 text-xs font-medium ${coach.status === "active" ? "bg-[#e9f4ee] text-[#458268]" : "bg-[#f0f1ef] text-[#68736e]"}`}>{coach.status === "active" ? "Active" : "Inactive"}</span></td><td className="px-5 py-3.5 text-right"><Link className="text-xs font-semibold text-accent hover:underline" href={`/coaches/${coach.id}`}>View profile →</Link></td></tr>)}

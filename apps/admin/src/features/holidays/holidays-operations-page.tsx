@@ -89,7 +89,7 @@ export default function HolidaysOperationsPage() {
     <div className="w-full space-y-4">
       {/* Alert Notice */}
       {notice && (
-        <div role="status" className="flex items-center justify-between rounded-xl border border-[#cce3dd] bg-[#eff8f5] px-4 py-3 text-sm text-accent">
+        <div role="status" className="flex items-center justify-between rounded-xl border border-[#cce3dd] bg-[#eff8f5] px-4 py-3 text-sm text-[#1d6b31]">
           <span>{notice}</span>
           <button type="button" onClick={() => setNotice(null)} className="text-xs font-semibold hover:underline">Dismiss</button>
         </div>
@@ -146,7 +146,7 @@ export default function HolidaysOperationsPage() {
                     key={idx}
                     className={`relative flex h-8 flex-col items-center justify-center rounded-lg text-xs font-semibold cursor-pointer transition-colors ${
                       isSelected
-                        ? "bg-[#007AFF] text-white shadow-sm"
+                        ? "bg-accent text-white shadow-sm"
                         : isHoliday
                           ? "bg-[#fee2e2] text-[#b91c1c]"
                           : "text-foreground hover:bg-[#f8fafb]"
@@ -172,7 +172,7 @@ export default function HolidaysOperationsPage() {
               <span className="flex items-center gap-1.5"><span className="size-2 rounded-full bg-line" /> Working Day</span>
               <span className="flex items-center gap-1.5"><span className="size-2 rounded-full bg-[#ef4444]" /> Holiday</span>
               <span className="flex items-center gap-1.5"><span className="size-2 rounded-full bg-[#eab308]" /> Partial Day</span>
-              <span className="flex items-center gap-1.5"><span className="size-2 rounded-full border border-[#007AFF]" /> Today</span>
+              <span className="flex items-center gap-1.5"><span className="size-2 rounded-full border border-accent" /> Today</span>
             </div>
           </div>
 
@@ -189,7 +189,7 @@ export default function HolidaysOperationsPage() {
                     name="sessionHandling"
                     checked={sessionHandling === "cancel"}
                     onChange={() => setSessionHandling("cancel")}
-                    className="accent-[#007AFF]"
+                    className="accent-accent"
                   />
                   Cancel sessions (default)
                 </label>
@@ -199,7 +199,7 @@ export default function HolidaysOperationsPage() {
                     name="sessionHandling"
                     checked={sessionHandling === "reschedule"}
                     onChange={() => setSessionHandling("reschedule")}
-                    className="accent-[#007AFF]"
+                    className="accent-accent"
                   />
                   Mark as rescheduled
                 </label>
@@ -212,7 +212,7 @@ export default function HolidaysOperationsPage() {
                 type="checkbox"
                 checked={notifyUsers}
                 onChange={(e) => setNotifyUsers(e.target.checked)}
-                className="size-4 rounded accent-[#007AFF] cursor-pointer"
+                className="size-4 rounded accent-accent cursor-pointer"
               />
             </div>
           </div>
@@ -227,7 +227,7 @@ export default function HolidaysOperationsPage() {
             </div>
             {canManage && (
               <Button
-                className="bg-[#007AFF] text-white hover:bg-[#0066D6] shadow-sm font-semibold rounded-xl text-xs h-9"
+                className="bg-accent text-white hover:bg-accent-strong shadow-sm font-semibold rounded-xl text-xs h-9"
                 onClick={() => setIsAddOpen(true)}
               >
                 <Icon name="plus" size={15} />
@@ -354,7 +354,7 @@ export default function HolidaysOperationsPage() {
                 <Button type="button" variant="outline" onClick={() => setIsAddOpen(false)}>
                   Cancel
                 </Button>
-                <Button type="submit" className="bg-[#007AFF] text-white hover:bg-[#0066D6]" disabled={!formTitle.trim()}>
+                <Button type="submit" className="bg-accent text-white hover:bg-accent-strong" disabled={!formTitle.trim()}>
                   Save Holiday
                 </Button>
               </div>

@@ -131,7 +131,7 @@ export default function StaffPage() {
           <fieldset>
             <legend className="mb-2 text-sm font-semibold">Permissions</legend>
             <div className="space-y-4">
-              {permissionGroups.map((group) => <fieldset key={group.label} className="rounded-xl border border-[#e8ece9] p-3"><legend className="px-1 text-xs font-semibold text-[#4e5d56]">{group.label}</legend><div className="grid gap-2 sm:grid-cols-2">{group.items.map(([key, label]) => <label key={key} className="flex min-h-9 items-center gap-2 rounded-lg px-2 text-[12px] text-[#53615b] hover:bg-[#f6f8f6]"><input type="checkbox" className="size-4 accent-[#176e67]" checked={selected.includes(key)} onChange={(e) => setSelected((current) => e.target.checked ? [...current, key] : current.filter((item) => item !== key))} />{label}</label>)}</div></fieldset>)}
+              {permissionGroups.map((group) => <fieldset key={group.label} className="rounded-xl border border-[#e8ece9] p-3"><legend className="px-1 text-xs font-semibold text-[#4e5d56]">{group.label}</legend><div className="grid gap-2 sm:grid-cols-2">{group.items.map(([key, label]) => <label key={key} className="flex min-h-9 items-center gap-2 rounded-lg px-2 text-[12px] text-[#53615b] hover:bg-[#f6f8f6]"><input type="checkbox" className="size-4 accent-accent" checked={selected.includes(key)} onChange={(e) => setSelected((current) => e.target.checked ? [...current, key] : current.filter((item) => item !== key))} />{label}</label>)}</div></fieldset>)}
             </div>
           </fieldset>
           <Button disabled={busy || selected.length === 0}>Create staff account</Button>
@@ -165,7 +165,7 @@ export default function StaffPage() {
                   <summary className="cursor-pointer text-xs font-semibold text-accent">
                     Edit permissions
                   </summary>
-                  <div className="mt-3 space-y-3">{permissionGroups.map((group) => <fieldset key={group.label} className="rounded-xl border border-[#e8ece9] p-3"><legend className="px-1 text-[11px] font-semibold text-[#4e5d56]">{group.label}</legend><div className="grid gap-1 sm:grid-cols-2">{group.items.map(([key, label]) => <label key={key} className="flex min-h-8 items-center gap-2 rounded-lg px-2 text-[11px] text-[#53615b]"><input type="checkbox" className="size-4 accent-[#176e67]" disabled={busy || !member.isActive} checked={member.permissions.includes(key)} onChange={() => void togglePermission(member, key)} />{label}</label>)}</div></fieldset>)}</div>
+                  <div className="mt-3 space-y-3">{permissionGroups.map((group) => <fieldset key={group.label} className="rounded-xl border border-[#e8ece9] p-3"><legend className="px-1 text-[11px] font-semibold text-[#4e5d56]">{group.label}</legend><div className="grid gap-1 sm:grid-cols-2">{group.items.map(([key, label]) => <label key={key} className="flex min-h-8 items-center gap-2 rounded-lg px-2 text-[11px] text-[#53615b]"><input type="checkbox" className="size-4 accent-accent" disabled={busy || !member.isActive} checked={member.permissions.includes(key)} onChange={() => void togglePermission(member, key)} />{label}</label>)}</div></fieldset>)}</div>
                 </details>
               </article>
             ))}

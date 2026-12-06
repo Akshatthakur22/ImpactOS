@@ -81,7 +81,7 @@ const emptyForm: StudentForm = {
   batchId: "",
 };
 const selectClass =
-  "student-select h-10 w-full rounded-lg border border-line bg-white px-3 text-sm outline-none focus:border-accent focus:ring-4 focus:ring-[#176e6718]";
+  "student-select h-10 w-full rounded-lg border border-line bg-white px-3 text-sm outline-none focus:border-accent focus:ring-4 focus:ring-accent/10";
 
 export default function StudentsPage() {
   const router = useRouter();
@@ -425,7 +425,7 @@ export default function StudentsPage() {
       {(error || notice) && (
         <div
           role={error ? "alert" : "status"}
-          className={`mt-3 flex items-center justify-between rounded-lg border px-3 py-2 text-sm ${error ? "border-[#f1d8d2] bg-[#fff7f5] text-[#984d3f]" : "border-[#cce3dd] bg-[#eff8f5] text-accent"}`}
+          className={`mt-3 flex items-center justify-between rounded-lg border px-3 py-2 text-sm ${error ? "border-[#f1d8d2] bg-[#fff7f5] text-[#984d3f]" : "border-[#cce3dd] bg-[#eff8f5] text-[#1d6b31]"}`}
         >
           <span>{error ?? notice}</span>
           <button
@@ -1140,7 +1140,7 @@ export default function StudentsPage() {
                 <label className="space-y-1.5 text-xs font-medium text-muted sm:col-span-2">
                   Medical or safety notes
                   <textarea
-                    className="min-h-20 w-full rounded-lg border border-line bg-white px-3 py-2 text-sm outline-none focus:border-accent focus:ring-4 focus:ring-[#176e6718]"
+                    className="min-h-20 w-full rounded-lg border border-line bg-white px-3 py-2 text-sm outline-none focus:border-accent focus:ring-4 focus:ring-accent/10"
                     value={form.medicalNotes}
                     onChange={(event) => setField("medicalNotes", event.target.value)}
                     maxLength={2000}

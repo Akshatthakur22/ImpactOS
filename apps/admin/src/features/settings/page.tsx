@@ -8,6 +8,7 @@ import { PageHeader } from "@/components/layout/page-header";
 import { useAuth } from "@/hooks/use-auth";
 import { ApiRequestError } from "@/lib/auth-api";
 import { getAcademySettings, updateAcademySettings } from "@/lib/settings-api";
+import { PageLoader } from "@/components/brand/page-loader";
 
 export default function SettingsPage() {
   const { accessToken, refreshSession } = useAuth();
@@ -81,9 +82,7 @@ export default function SettingsPage() {
       ) : null}
 
       {loading ? (
-        <div className="mt-8 rounded-2xl border border-line bg-white p-6 text-sm text-muted">
-          Loading academy settings…
-        </div>
+        <PageLoader label="Loading academy settings…" size={48} className="min-h-[160px]" />
       ) : settings ? (
         <div className="mt-8 grid gap-5 lg:grid-cols-[minmax(0,1fr)_300px]">
           <form onSubmit={(event) => void save(event)} className="rounded-2xl border border-line bg-white p-6 shadow-sm">

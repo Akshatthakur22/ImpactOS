@@ -1119,7 +1119,7 @@ export default function OperationsCalendar() {
       {notice && (
         <div
           role="status"
-          className="mb-4 flex items-center justify-between rounded-xl border border-[#cce3dd] bg-[#eff8f5] px-4 py-3 text-sm text-accent"
+          className="mb-4 flex items-center justify-between rounded-xl border border-[#cce3dd] bg-[#eff8f5] px-4 py-3 text-sm text-[#1d6b31]"
         >
           <span>{notice}</span>
           <button type="button" onClick={() => setNotice(null)} className="text-xs font-semibold hover:underline">
@@ -1138,14 +1138,14 @@ export default function OperationsCalendar() {
                 type="button"
                 aria-label="Previous period"
                 onClick={handlePrev}
-                className="grid h-7 w-7 place-items-center rounded-lg text-[#8E8E93] hover:bg-white hover:text-[#1D1D1F] hover:shadow-xs focus-visible:outline-none transition-all"
+                className="grid h-7 w-7 place-items-center rounded-lg text-[#8E8E93] hover:bg-white hover:text-foreground hover:shadow-xs focus-visible:outline-none transition-all"
               >
                 <Icon name="chevron-left" size={14} />
               </button>
               <button
                 type="button"
                 onClick={handleToday}
-                className="px-2.5 py-1 text-xs font-semibold text-[#1D1D1F] hover:bg-white hover:shadow-xs rounded-lg transition-all"
+                className="px-2.5 py-1 text-xs font-semibold text-foreground hover:bg-white hover:shadow-xs rounded-lg transition-all"
               >
                 Today
               </button>
@@ -1153,19 +1153,19 @@ export default function OperationsCalendar() {
                 type="button"
                 aria-label="Next period"
                 onClick={handleNext}
-                className="grid h-7 w-7 place-items-center rounded-lg text-[#8E8E93] hover:bg-white hover:text-[#1D1D1F] hover:shadow-xs focus-visible:outline-none transition-all"
+                className="grid h-7 w-7 place-items-center rounded-lg text-[#8E8E93] hover:bg-white hover:text-foreground hover:shadow-xs focus-visible:outline-none transition-all"
               >
                 <Icon name="chevron-right" size={14} />
               </button>
             </div>
 
-            <div className="flex items-center gap-2 px-1 text-sm font-bold text-[#1D1D1F]">
+            <div className="flex items-center gap-2 px-1 text-sm font-bold text-foreground">
               <span className="text-[#8E8E93]">
                 <Icon name="calendar" size={15} />
               </span>
               <span>{headerDateRangeString}</span>
               {loading && (
-                <span className="inline-flex items-center gap-1 rounded-full bg-[#007AFF]/10 px-2 py-0.5 text-[10px] font-semibold text-[#007AFF]">
+                <span className="inline-flex items-center gap-1 rounded-full bg-accent/10 px-2 py-0.5 text-[10px] font-semibold text-accent">
                   <Icon name="refresh" size={10} className="animate-spin" />
                   <span>Syncing…</span>
                 </span>
@@ -1182,8 +1182,8 @@ export default function OperationsCalendar() {
                 onClick={() => setViewMode(v)}
                 className={`rounded-lg px-3 py-1.5 text-xs font-semibold capitalize transition-all ${
                   viewMode === v
-                    ? "bg-white text-[#1D1D1F] shadow-xs"
-                    : "text-[#8E8E93] hover:text-[#1D1D1F]"
+                    ? "bg-white text-foreground shadow-xs"
+                    : "text-[#8E8E93] hover:text-foreground"
                 }`}
               >
                 {v}
@@ -1197,7 +1197,7 @@ export default function OperationsCalendar() {
             <div className="relative">
               <select
                 aria-label="Filter sport"
-                className="h-8 rounded-xl border border-[#E5E5EA] bg-[#F9F9FB] pl-3 pr-7 text-xs font-semibold text-[#1D1D1F] outline-none hover:bg-white hover:border-[#C7C7CC] focus:border-[#007AFF] transition-all cursor-pointer appearance-none"
+                className="h-8 rounded-xl border border-[#E5E5EA] bg-[#F9F9FB] pl-3 pr-7 text-xs font-semibold text-foreground outline-none hover:bg-white hover:border-[#C7C7CC] focus:border-accent transition-all cursor-pointer appearance-none"
                 value={filterSport}
                 onChange={(e) => setFilterSport(e.target.value)}
               >
@@ -1219,14 +1219,14 @@ export default function OperationsCalendar() {
               onClick={() => setShowFilterDrawer((prev) => !prev)}
               className={`inline-flex h-8 items-center gap-1.5 rounded-xl border px-3 text-xs font-semibold transition-all ${
                 activeFiltersCount > 0 || showFilterDrawer
-                  ? "border-[#007AFF] bg-[#007AFF]/10 text-[#007AFF]"
+                  ? "border-accent bg-accent/10 text-accent"
                   : "border-[#E5E5EA] bg-[#F9F9FB] text-[#48484A] hover:bg-white hover:border-[#C7C7CC]"
               }`}
             >
               <Icon name="filter" size={13} />
               <span>Filters</span>
               {activeFiltersCount > 0 && (
-                <span className="grid h-4 min-w-4 place-items-center rounded-full bg-[#007AFF] px-1 text-[10px] font-bold text-white">
+                <span className="grid h-4 min-w-4 place-items-center rounded-full bg-accent px-1 text-[10px] font-bold text-white">
                   {activeFiltersCount}
                 </span>
               )}
@@ -1257,7 +1257,7 @@ export default function OperationsCalendar() {
                 </label>
                 <select
                   aria-label="Filter branch"
-                  className="h-8 w-full rounded-xl border border-[#E5E5EA] bg-[#F9F9FB] px-2.5 text-xs text-[#1D1D1F] outline-none focus:border-[#007AFF]"
+                  className="h-8 w-full rounded-xl border border-[#E5E5EA] bg-[#F9F9FB] px-2.5 text-xs text-foreground outline-none focus:border-accent"
                   value={filterBranch}
                   onChange={(e) => setFilterBranch(e.target.value)}
                 >
@@ -1277,7 +1277,7 @@ export default function OperationsCalendar() {
                 </label>
                 <select
                   aria-label="Filter coach"
-                  className="h-8 w-full rounded-xl border border-[#E5E5EA] bg-[#F9F9FB] px-2.5 text-xs text-[#1D1D1F] outline-none focus:border-[#007AFF]"
+                  className="h-8 w-full rounded-xl border border-[#E5E5EA] bg-[#F9F9FB] px-2.5 text-xs text-foreground outline-none focus:border-accent"
                   value={filterCoach}
                   onChange={(e) => setFilterCoach(e.target.value)}
                 >
@@ -1297,7 +1297,7 @@ export default function OperationsCalendar() {
                 </label>
                 <select
                   aria-label="Filter facility"
-                  className="h-8 w-full rounded-xl border border-[#E5E5EA] bg-[#F9F9FB] px-2.5 text-xs text-[#1D1D1F] outline-none focus:border-[#007AFF]"
+                  className="h-8 w-full rounded-xl border border-[#E5E5EA] bg-[#F9F9FB] px-2.5 text-xs text-foreground outline-none focus:border-accent"
                   value={filterFacility}
                   onChange={(e) => setFilterFacility(e.target.value)}
                 >
@@ -1318,7 +1318,7 @@ export default function OperationsCalendar() {
                 </label>
                 <select
                   aria-label="Filter batch"
-                  className="h-8 w-full rounded-xl border border-[#E5E5EA] bg-[#F9F9FB] px-2.5 text-xs text-[#1D1D1F] outline-none focus:border-[#007AFF]"
+                  className="h-8 w-full rounded-xl border border-[#E5E5EA] bg-[#F9F9FB] px-2.5 text-xs text-foreground outline-none focus:border-accent"
                   value={filterBatch}
                   onChange={(e) => setFilterBatch(e.target.value)}
                 >
@@ -1351,31 +1351,31 @@ export default function OperationsCalendar() {
           <div className="mt-2.5 flex flex-wrap items-center gap-1.5 border-t border-[#E5E5EA] pt-2">
             <span className="text-[11px] font-medium text-[#8E8E93]">Active:</span>
             {filterSport !== "all" && (
-              <span className="inline-flex items-center gap-1 rounded-lg bg-[#007AFF]/10 px-2 py-0.5 text-[11px] font-semibold text-[#007AFF]">
+              <span className="inline-flex items-center gap-1 rounded-lg bg-accent/10 px-2 py-0.5 text-[11px] font-semibold text-accent">
                 Sport: {filterSport}
                 <button type="button" onClick={() => setFilterSport("all")} className="hover:opacity-75">✕</button>
               </span>
             )}
             {filterBranch !== "all" && (
-              <span className="inline-flex items-center gap-1 rounded-lg bg-[#007AFF]/10 px-2 py-0.5 text-[11px] font-semibold text-[#007AFF]">
+              <span className="inline-flex items-center gap-1 rounded-lg bg-accent/10 px-2 py-0.5 text-[11px] font-semibold text-accent">
                 Branch: {branches.find((b) => b.id === filterBranch)?.name || filterBranch}
                 <button type="button" onClick={() => setFilterBranch("all")} className="hover:opacity-75">✕</button>
               </span>
             )}
             {filterCoach !== "all" && (
-              <span className="inline-flex items-center gap-1 rounded-lg bg-[#007AFF]/10 px-2 py-0.5 text-[11px] font-semibold text-[#007AFF]">
+              <span className="inline-flex items-center gap-1 rounded-lg bg-accent/10 px-2 py-0.5 text-[11px] font-semibold text-accent">
                 Coach: {filterCoach}
                 <button type="button" onClick={() => setFilterCoach("all")} className="hover:opacity-75">✕</button>
               </span>
             )}
             {filterFacility !== "all" && (
-              <span className="inline-flex items-center gap-1 rounded-lg bg-[#007AFF]/10 px-2 py-0.5 text-[11px] font-semibold text-[#007AFF]">
+              <span className="inline-flex items-center gap-1 rounded-lg bg-accent/10 px-2 py-0.5 text-[11px] font-semibold text-accent">
                 Venue: {filterFacility}
                 <button type="button" onClick={() => setFilterFacility("all")} className="hover:opacity-75">✕</button>
               </span>
             )}
             {filterBatch !== "all" && (
-              <span className="inline-flex items-center gap-1 rounded-lg bg-[#007AFF]/10 px-2 py-0.5 text-[11px] font-semibold text-[#007AFF]">
+              <span className="inline-flex items-center gap-1 rounded-lg bg-accent/10 px-2 py-0.5 text-[11px] font-semibold text-accent">
                 Batch: {catalog?.batches.find((b) => b.id === filterBatch)?.name || filterBatch}
                 <button type="button" onClick={() => setFilterBatch("all")} className="hover:opacity-75">✕</button>
               </span>
@@ -1415,7 +1415,7 @@ export default function OperationsCalendar() {
                         <div
                           className={`inline-flex flex-col items-center justify-center rounded-xl px-3 py-1 ${
                             isToday
-                              ? "bg-[#007AFF] text-white shadow-sm"
+                              ? "bg-accent text-white shadow-sm"
                               : "text-foreground"
                           }`}
                         >
@@ -1508,7 +1508,7 @@ export default function OperationsCalendar() {
                                   : `${theme.bg} ${theme.border} ${theme.text}`
                               } ${
                                 isSelected
-                                  ? "ring-2 ring-[#007AFF] ring-offset-1 shadow-md scale-[1.01]"
+                                  ? "ring-2 ring-accent ring-offset-1 shadow-md scale-[1.01]"
                                   : "hover:shadow-md hover:brightness-[0.98]"
                               }`}
                             >
@@ -1584,7 +1584,7 @@ export default function OperationsCalendar() {
                         onClick={() => setSelectedSessionId(s.id)}
                         className={`flex flex-wrap items-center justify-between gap-4 rounded-xl p-4 border transition-all cursor-pointer ${
                           isSelected
-                            ? "border-[#007AFF] bg-[#f8fafc] ring-2 ring-[#007AFF]/20"
+                            ? "border-accent bg-[#f8fafc] ring-2 ring-accent/20"
                             : "border-line bg-white hover:border-[#cbd5e1]"
                         }`}
                       >
@@ -1740,7 +1740,7 @@ export default function OperationsCalendar() {
           {/* Top Panel Actions: Create Session & Options */}
           <div className="flex items-center justify-between gap-2">
             <Button
-              className="flex-1 bg-[#007AFF] text-white hover:bg-[#0066D6] shadow-sm font-semibold rounded-xl"
+              className="flex-1 bg-accent text-white hover:bg-accent-strong shadow-sm font-semibold rounded-xl"
               onClick={() => {
                 setCreateMode("session");
                 setIsCreateModalOpen(true);
@@ -1770,7 +1770,7 @@ export default function OperationsCalendar() {
               onClick={() => setPanelTab("details")}
               className={`flex-1 border-b-2 py-2 text-xs font-semibold transition-all ${
                 panelTab === "details"
-                  ? "border-[#007AFF] text-[#007AFF]"
+                  ? "border-accent text-accent"
                   : "border-transparent text-muted hover:text-foreground"
               }`}
             >
@@ -1781,7 +1781,7 @@ export default function OperationsCalendar() {
               onClick={() => setPanelTab("recurring")}
               className={`flex-1 border-b-2 py-2 text-xs font-semibold transition-all ${
                 panelTab === "recurring"
-                  ? "border-[#007AFF] text-[#007AFF]"
+                  ? "border-accent text-accent"
                   : "border-transparent text-muted hover:text-foreground"
               }`}
             >
@@ -1875,7 +1875,7 @@ export default function OperationsCalendar() {
                       {selectedSession.enrolledCount} / {selectedSession.capacity ?? "20"} students
                     </span>
                   </span>
-                  <span className="text-[11px] font-semibold text-[#007AFF] cursor-pointer hover:underline">
+                  <span className="text-[11px] font-semibold text-accent cursor-pointer hover:underline">
                     View Roster
                   </span>
                 </div>
@@ -1885,7 +1885,7 @@ export default function OperationsCalendar() {
               <div className="grid grid-cols-3 gap-2">
                 <Button
                   size="sm"
-                  className="bg-[#007AFF] text-white hover:bg-[#0066D6] text-xs font-semibold rounded-lg"
+                  className="bg-accent text-white hover:bg-accent-strong text-xs font-semibold rounded-lg"
                   onClick={() => {
                     setRosterTab("students");
                   }}
@@ -2004,7 +2004,7 @@ export default function OperationsCalendar() {
                         className="flex items-center justify-between py-2 text-xs"
                       >
                         <div className="flex items-center gap-2">
-                          <input type="checkbox" className="size-3.5 rounded accent-[#007AFF]" />
+                          <input type="checkbox" className="size-3.5 rounded accent-accent" />
                           <div className="flex size-6 items-center justify-center rounded-full bg-[#e2e8f0] text-[10px] font-bold text-[#475569]">
                             {s.name.slice(0, 1)}
                           </div>
@@ -2101,7 +2101,7 @@ export default function OperationsCalendar() {
 
                   <div className="space-y-2 pt-2">
                     <Button
-                      className="w-full bg-[#007AFF] text-white hover:bg-[#0066D6]"
+                      className="w-full bg-accent text-white hover:bg-accent-strong"
                       onClick={() => {
                         setEditScheduleDay(String(selectedParentSchedule.dayOfWeek));
                         setEditScheduleStart(selectedParentSchedule.startTime);
@@ -2128,7 +2128,7 @@ export default function OperationsCalendar() {
                   <p>This is a standalone session occurrence not tied to an active recurring schedule.</p>
                   <Button
                     size="sm"
-                    className="mt-3 bg-[#007AFF] text-white"
+                    className="mt-3 bg-accent text-white"
                     onClick={() => {
                       setCreateMode("recurring");
                       setIsCreateModalOpen(true);
@@ -2300,7 +2300,7 @@ export default function OperationsCalendar() {
                 </Button>
                 <Button
                   type="submit"
-                  className="bg-[#007AFF] text-white hover:bg-[#0066D6]"
+                  className="bg-accent text-white hover:bg-accent-strong"
                   disabled={busy || !createBatchId}
                 >
                   {busy ? "Saving…" : createMode === "session" ? "Save Session" : "Create Schedule & Sync"}
@@ -2371,7 +2371,7 @@ export default function OperationsCalendar() {
                 </Button>
                 <Button
                   type="submit"
-                  className="bg-[#007AFF] text-white hover:bg-[#0066D6]"
+                  className="bg-accent text-white hover:bg-accent-strong"
                   disabled={busy || !rescheduleStart || !rescheduleEnd}
                 >
                   {busy ? "Saving…" : "Confirm Reschedule"}
@@ -2516,7 +2516,7 @@ export default function OperationsCalendar() {
                 </Button>
                 <Button
                   type="submit"
-                  className="bg-[#007AFF] text-white hover:bg-[#0066D6]"
+                  className="bg-accent text-white hover:bg-accent-strong"
                   disabled={busy}
                 >
                   {busy ? "Saving…" : "Save Changes"}

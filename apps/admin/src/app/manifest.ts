@@ -3,14 +3,15 @@ import type { MetadataRoute } from "next";
 export default function manifest(): MetadataRoute.Manifest {
   return {
     id: "/",
-    name: "SportDesk",
-    short_name: "SportDesk",
+    name: "Sport Desk",
+    short_name: "Sport Desk",
     description: "Academy workspace for coaches, parents, and administrators.",
     start_url: "/",
     scope: "/",
     display: "standalone",
     orientation: "portrait",
-    background_color: "#F5F5F7",
+    // The Android launch screen: the app icon on Ink, continued by the in-app launch screen.
+    background_color: "#101820",
     theme_color: "#FFFFFF",
     categories: ["sports", "education", "productivity"],
     icons: [
