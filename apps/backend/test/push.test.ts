@@ -338,4 +338,57 @@ describe("web push", () => {
       .set("Authorization", "Bearer coach-token");
     expect(coachPreferences.body.data).toMatchObject({ progress: true, classReminders: false });
   });
+  it("sends notices to the coaches and parents who can see them", async () => {
+    await request(app)
+      .put("/api/v1/push/subscriptions")
+      .set("Authorization", "Bearer other-coach-token")
+      .send({ endpoint: otherCoachEndpoint, keys });
+    const everyoneId = "0731f5c1-e5e8-4c17-9df1-271cad62b265";
+    const batchCoachesId = "0831f5c1-e5e8-4c17-9df1-271cad62b265";
+    await client.query(
+      "INSERT INTO academy_announcements (id, academy_id, title, body, batch_id, audience, status, published_at, created_by) VALUES ($1, $3, 'Holiday', 'No classes Friday.', null, 'everyone', 'published', now(), $4), ($2, $3, 'Kit check', 'Bring pads.', $5, 'coaches', 'published', now(), $4)",
+      [everyoneId, batchCoachesId, academyId, ownerId, batchId],
+    );
+
+    sent.length = 0;
+    await push.announcementPublished(academyId, everyoneId);
+    expect(new Map(sent.map((item) => [item.endpoint, item.message.url]))).toEqual(
+      new Map([
+        [parentEndpoint, "/parent/notices"],
+        [coachEndpoint, "/coach/notices"],
+        [otherCoachEndpoint, "/coach/notices"],
+      ]),
+    );
+
+    // A batch notice for coaches reaches only the coaches assigned to that batch.
+    sent.length = 0;
+    await push.announcementPublished(academyId, batchCoachesId);
+    expect(sent.map((item) => item.endpoint)).toEqual([coachEndpoint]);
+  });
+
+  it("sends a test notification only to the requester's own devices", async () => {
+    sent.length = 0;
+    const response = await request(app)
+      .post("/api/v1/push/test")
+      .set("Authorization", "Bearer coach-token")
+      .send({});
+    expect(response.status).toBe(200);
+    expect(response.body.data).toEqual({ targeted: 1, accepted: 1, failed: 0 });
+    expect(sent).toEqual([
+      expect.objectContaining({ endpoint: coachEndpoint, message: expect.objectContaining({ tag: "test-notification" }) }),
+    ]);
+
+    const tooLong = await request(app)
+      .post("/api/v1/push/test")
+      .set("Authorization", "Bearer coach-token")
+      .send({ delaySeconds: 600 });
+    expect(tooLong.status).toBe(400);
+
+    const off = await request(disabledApp)
+      .post("/api/v1/push/test")
+      .set("Authorization", "Bearer coach-token")
+      .send({});
+    expect(off.status).toBe(503);
+    expect(off.body.error.code).toBe("PUSH_NOT_CONFIGURED");
+  });
 });

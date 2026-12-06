@@ -1,6 +1,7 @@
 import { and, asc, desc, eq, gt, isNull, sql } from "drizzle-orm";
 import type { Database } from "./client.js";
 import {
+  academies,
   academyBranches,
   attendanceRecords,
   progressEntries,
@@ -101,7 +102,12 @@ export function createParentRepository(db: Database) {
     }) {
       return db.transaction(async (tx) => {
         const [guardian] = await tx
-          .select({ id: guardians.id, email: guardians.email, userId: guardians.userId })
+          .select({
+            id: guardians.id,
+            name: guardians.name,
+            email: guardians.email,
+            userId: guardians.userId,
+          })
           .from(guardians)
           .where(and(eq(guardians.id, input.guardianId), eq(guardians.academyId, input.academyId)))
           .for("update")
@@ -144,7 +150,17 @@ export function createParentRepository(db: Database) {
             createdAt: input.now,
           })
           .returning({ expiresAt: guardianInvites.expiresAt });
-        return { email: guardian.email, expiresAt: invite?.expiresAt ?? input.expiresAt };
+        const [academy] = await tx
+          .select({ name: academies.name })
+          .from(academies)
+          .where(eq(academies.id, input.academyId))
+          .limit(1);
+        return {
+          email: guardian.email,
+          guardianName: guardian.name,
+          academyName: academy?.name ?? null,
+          expiresAt: invite?.expiresAt ?? input.expiresAt,
+        };
       });
     },
 

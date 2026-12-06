@@ -2,6 +2,7 @@ import { Router, type Request } from "express";
 import {
   UpdateNotificationPreferencesSchema,
   WebPushSubscriptionRequestSchema,
+  WebPushTestRequestSchema,
   WebPushUnsubscribeRequestSchema,
 } from "@sportdesk/contracts";
 import type { SportDeskAuthService } from "../auth/auth.service.js";
@@ -51,6 +52,30 @@ export function createPushRouter(options: {
     const input = WebPushUnsubscribeRequestSchema.parse(request.body);
     await options.push.unsubscribe({ ...input, academyId: user.academyId, userId: user.id });
     response.status(200).json({ data: { subscribed: false } });
+  });
+
+  // One pending test per person, so the delay can't be used to pile up open requests.
+  const pendingTests = new Set<string>();
+  router.post("/push/test", async (request, response) => {
+    const user = await currentUser(request, options.auth);
+    const { delaySeconds } = WebPushTestRequestSchema.parse(request.body ?? {});
+    if (pendingTests.has(user.id)) {
+      response.status(429).json({
+        error: { code: "PUSH_TEST_PENDING", message: "A test notification is already on its way." },
+      });
+      return;
+    }
+    pendingTests.add(user.id);
+    try {
+      // The send still happens if the app is closed during the wait; that is the point of the test.
+      if (delaySeconds > 0) await new Promise((resolve) => setTimeout(resolve, delaySeconds * 1000));
+      const result = await options.push.sendTest(user.academyId, user.id);
+      response.status(200).json({
+        data: { targeted: result.targeted, accepted: result.accepted, failed: result.failed },
+      });
+    } finally {
+      pendingTests.delete(user.id);
+    }
   });
 
   router.get("/push/preferences", async (request, response) => {

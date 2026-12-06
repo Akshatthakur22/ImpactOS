@@ -38,6 +38,10 @@ export type WebPushTarget = { endpoint: string; p256dh: string; authSecret: stri
 export type WebPushSendOptions = {
   /** Seconds the push service keeps an undelivered message. */
   ttlSeconds: number;
+  /**
+   * Defaults to "high": every message shows a notification, and at "normal" Android may hold it
+   * until the phone leaves Doze (screen off and idle), which looks like push "not working".
+   */
   urgency?: "very-low" | "low" | "normal" | "high";
 };
 
@@ -73,7 +77,7 @@ export function createWebPushSender(config: {
           {
             vapidDetails,
             TTL: options.ttlSeconds,
-            urgency: options.urgency ?? "normal",
+            urgency: options.urgency ?? "high",
             timeout: 10_000,
             contentEncoding: "aes128gcm",
           },
@@ -84,9 +88,20 @@ export function createWebPushSender(config: {
         if (error instanceof WebPushError && (error.statusCode === 404 || error.statusCode === 410)) {
           return "expired";
         }
+        // 401/403 usually mean the VAPID keys or subject are wrong (Apple rejects a subject that
+        // isn't a real mailto: or https: address); 413 means the payload is too large.
         console.warn(
-          "Web push delivery failed.",
-          error instanceof WebPushError ? `status ${error.statusCode}` : "network error",
+          JSON.stringify({
+            event: "web_push_failed",
+            service: new URL(target.endpoint).hostname,
+            status: error instanceof WebPushError ? error.statusCode : null,
+            reason:
+              error instanceof WebPushError
+                ? String(error.body ?? "").slice(0, 200)
+                : error instanceof Error
+                  ? error.name
+                  : "unknown error",
+          }),
         );
         return "failed";
       }

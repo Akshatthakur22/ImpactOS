@@ -49,6 +49,7 @@ export function createUsersRouter(options: {
       data: await options.users.createStaff({
         ...input,
         academyId: user.academyId,
+        academyName: user.academyName,
         createdBy: user.id,
       }),
     });

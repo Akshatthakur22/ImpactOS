@@ -1,0 +1,124 @@
+name: Deploy
+
+# Runs after CI passes on a push to main (or by hand from the Actions tab):
+# builds the API and web images, pushes them to GitHub Container Registry, then
+# connects to the server over SSH and switches it to the new images.
+#
+# Repository secrets (Settings → Secrets and variables → Actions):
+#   DEPLOY_HOST         server address, for example 140.238.251.122
+#   DEPLOY_USER         SSH user, for example ubuntu
+#   DEPLOY_SSH_KEY      private key of a deploy-only key pair (its public key is on the server)
+#   DEPLOY_KNOWN_HOSTS  output of `ssh-keyscan -t ed25519 <host>`, so the server's identity is checked
+
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  prepare:
+    # Only pushes to main in this repository, never pull requests or forks.
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' &&
+       github.event.workflow_run.event == 'push' &&
+       github.event.workflow_run.head_repository.full_name == github.repository)
+    runs-on: ubuntu-latest
+    outputs:
+      sha: ${{ steps.vars.outputs.sha }}
+      owner: ${{ steps.vars.outputs.owner }}
+    steps:
+      - id: vars
+        env:
+          SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
+        run: |
+          echo "sha=$SHA" >> "$GITHUB_OUTPUT"
+          echo "owner=${GITHUB_REPOSITORY_OWNER,,}" >> "$GITHUB_OUTPUT"
+
+  build:
+    needs: prepare
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    strategy:
+      matrix:
+        include:
+          - name: api
+            dockerfile: apps/backend/Dockerfile
+          - name: web
+            dockerfile: apps/admin/Dockerfile
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.prepare.outputs.sha }}
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: ${{ matrix.dockerfile }}
+          # The server is an x86 (AMD) Oracle E2.1.Micro. Add linux/arm64 when moving to an Ampere A1 server.
+          platforms: linux/amd64
+          build-args: NEXT_PUBLIC_API_URL=/api/v1
+          push: true
+          tags: |
+            ghcr.io/${{ needs.prepare.outputs.owner }}/sportdesk-${{ matrix.name }}:${{ needs.prepare.outputs.sha }}
+            ghcr.io/${{ needs.prepare.outputs.owner }}/sportdesk-${{ matrix.name }}:latest
+          cache-from: type=gha,scope=${{ matrix.name }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.name }}
+
+  deploy:
+    needs: [prepare, build]
+    runs-on: ubuntu-latest
+    environment:
+      name: production
+    permissions:
+      contents: read
+      packages: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.prepare.outputs.sha }}
+      - name: Set up SSH
+        env:
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$DEPLOY_SSH_KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          printf '%s\n' "$DEPLOY_KNOWN_HOSTS" > ~/.ssh/known_hosts
+      - name: Copy deploy files
+        env:
+          TARGET: ${{ secrets.DEPLOY_USER }}@${{ secrets.DEPLOY_HOST }}
+        run: |
+          scp -i ~/.ssh/deploy_key -o StrictHostKeyChecking=yes \
+            deploy/compose.yaml deploy/Caddyfile deploy/backup.sh deploy/deploy.sh \
+            deploy/.env.example deploy/README.md \
+            "$TARGET:sportdesk/deploy/"
+      - name: Pull images and restart
+        env:
+          TARGET: ${{ secrets.DEPLOY_USER }}@${{ secrets.DEPLOY_HOST }}
+          REGISTRY_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          OWNER: ${{ needs.prepare.outputs.owner }}
+          SHA: ${{ needs.prepare.outputs.sha }}
+        run: |
+          printf '%s' "$REGISTRY_TOKEN" | ssh -i ~/.ssh/deploy_key -o StrictHostKeyChecking=yes "$TARGET" \
+            "chmod +x sportdesk/deploy/deploy.sh sportdesk/deploy/backup.sh && sportdesk/deploy/deploy.sh '$OWNER' '$SHA'"
+      - name: Remove SSH key
+        if: always()
+        run: rm -f ~/.ssh/deploy_key

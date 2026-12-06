@@ -113,6 +113,19 @@ export const WebPushConfigSchema = z.object({
 });
 export type WebPushConfig = z.infer<typeof WebPushConfigSchema>;
 
+export const WebPushTestRequestSchema = z.object({
+  /** Wait before sending, so the person can close the app or lock the phone. */
+  delaySeconds: z.number().int().min(0).max(15).default(0),
+});
+export type WebPushTestRequest = z.infer<typeof WebPushTestRequestSchema>;
+
+export const WebPushTestResultSchema = z.object({
+  targeted: z.number().int().min(0),
+  accepted: z.number().int().min(0),
+  failed: z.number().int().min(0),
+});
+export type WebPushTestResult = z.infer<typeof WebPushTestResultSchema>;
+
 export const WebPushSubscriptionStateSchema = z.object({ subscribed: z.boolean() });
 export type WebPushSubscriptionState = z.infer<typeof WebPushSubscriptionStateSchema>;
 
@@ -540,6 +553,8 @@ export const GuardianInviteSchema = z.object({
   token: z.string().min(32),
   email: z.string().email(),
   expiresAt: z.string().datetime(),
+  /** True when the invite link was emailed to the guardian. */
+  emailed: z.boolean().default(false),
 });
 export type GuardianInvite = z.infer<typeof GuardianInviteSchema>;
 

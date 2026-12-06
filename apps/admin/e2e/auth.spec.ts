@@ -184,6 +184,10 @@ test("owner signs in, adds a student to a batch, and invites the parent", async 
   await expect(page).toHaveURL(/\/students\/fe230ce7-4985-4d8b-8b6c-379251198424$/);
   await expect(page.getByText("Nisha Mehta")).toBeVisible();
   await page.getByRole("button", { name: "Create invite" }).click();
-  await expect(page.getByText("Parent invite code")).toBeVisible();
-  await expect(page.getByText(inviteToken)).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Parent invite ready" })).toBeVisible();
+  // Email isn't set up in this test, so staff are asked to send the link themselves.
+  await expect(page.getByText("Send this link to")).toBeVisible();
+  await expect(page.getByLabel("Invite link")).toHaveValue(new RegExp(`/invite#code=${inviteToken}$`));
+  await page.getByRole("button", { name: "Copy link" }).click();
+  await expect(page.getByRole("button", { name: "Copied" })).toBeVisible();
 });

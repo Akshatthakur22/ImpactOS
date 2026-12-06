@@ -1,6 +1,8 @@
 import { createHash, randomBytes } from "node:crypto";
 import type { CreateStaffRequest, UpdateStaffRequest } from "@sportdesk/contracts";
 import type { UsersRepository } from "../../db/users.repository.js";
+import { logEmailFailure } from "../email/smtp-mailer.js";
+import type { AccountWelcomeEmail } from "../email/templates.js";
 
 export class UsersError extends Error {
   constructor(
@@ -26,6 +28,8 @@ export function createUsersService(
   options: {
     webOrigin: string;
     sendPasswordResetEmail?: (input: { email: string; resetUrl: string }) => Promise<void>;
+    /** Tells new staff their account exists. Sent in the background; never includes the password. */
+    sendWelcomeEmail?: (input: AccountWelcomeEmail) => Promise<void>;
   },
 ) {
   async function list(academyId: string) {
@@ -58,8 +62,8 @@ export function createUsersService(
             email: account.email,
             resetUrl: `${options.webOrigin}/reset-password?token=${encodeURIComponent(token)}`,
           });
-        } catch {
-          console.error(JSON.stringify({ event: "password_reset_delivery_failed" }));
+        } catch (error) {
+          logEmailFailure("password_reset_delivery_failed", error);
         }
       }
       return {
@@ -86,7 +90,9 @@ export function createUsersService(
       return { staff: await list(academyId) };
     },
 
-    async createStaff(input: CreateStaffRequest & { academyId: string; createdBy: string }) {
+    async createStaff(
+      input: CreateStaffRequest & { academyId: string; createdBy: string; academyName?: string },
+    ) {
       try {
         const passwordHash = await passwordHasher.hash(input.initialPassword);
         await repository.createStaff({
@@ -107,6 +113,12 @@ export function createUsersService(
         }
         throw error;
       }
+      options.sendWelcomeEmail?.({
+        email: input.email,
+        displayName: input.displayName,
+        academyName: input.academyName ?? null,
+        role: "staff",
+      }).catch((error: unknown) => logEmailFailure("staff_welcome_email_failed", error));
       return this.listStaff(input.academyId);
     },
 

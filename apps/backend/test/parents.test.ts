@@ -6,7 +6,10 @@ import request from "supertest";
 import type { PublicUser } from "@sportdesk/contracts";
 import type { Database } from "../src/db/client.js";
 import { createParentRepository } from "../src/db/parent.repository.js";
-import { createParentsService } from "../src/modules/parents/parents.service.js";
+import {
+  createParentsService,
+  type GuardianInviteEmail,
+} from "../src/modules/parents/parents.service.js";
 import { createFinanceRepository } from "../src/db/finance.repository.js";
 import { createFinanceService } from "../src/modules/finance/finance.service.js";
 import { createAnnouncementsRepository } from "../src/db/announcements.repository.js";
@@ -46,9 +49,17 @@ const owner: PublicUser = {
 describe("parent access", () => {
   const client = new PGlite();
   let parent: PublicUser | null = null;
+  const invitesEmailed: GuardianInviteEmail[] = [];
+  let emailFails = false;
   const app = (() => {
     const database = drizzlePGlite(client) as unknown as Database;
-    const parents = createParentsService(createParentRepository(database));
+    const parents = createParentsService(createParentRepository(database), {
+      webOrigin: "https://academy.example",
+      async sendInviteEmail(invite) {
+        if (emailFails) throw new Error("SMTP unavailable");
+        invitesEmailed.push(invite);
+      },
+    });
     const finance = createFinanceService(createFinanceRepository(database));
     const announcements = createAnnouncementsService(createAnnouncementsRepository(database));
     const progress = createProgressService(createProgressRepository(database));
@@ -175,6 +186,14 @@ describe("parent access", () => {
       .send({});
     expect(firstInvite.status).toBe(201);
     expect(firstInvite.body.data.token).toHaveLength(43);
+    expect(firstInvite.body.data.emailed).toBe(true);
+    expect(invitesEmailed).toHaveLength(1);
+    expect(invitesEmailed[0]).toMatchObject({
+      email: "parent@example.test",
+      academyName: "Impact Fit Academy",
+      // The code rides in the fragment so it never reaches server logs.
+      inviteUrl: `https://academy.example/invite#code=${firstInvite.body.data.token}`,
+    });
 
     const firstRedeem = await request(app)
       .post("/api/v1/parent-invites/redeem")
@@ -200,11 +219,15 @@ describe("parent access", () => {
       academyName: "Impact Fit Academy",
     };
 
+    // When email fails the invite is still created; staff share the link themselves.
+    emailFails = true;
     const secondInvite = await request(app)
       .post(`/api/v1/guardians/${secondGuardianId}/invites`)
       .set("Authorization", "Bearer owner-token")
       .send({});
+    emailFails = false;
     expect(secondInvite.status).toBe(201);
+    expect(secondInvite.body.data.emailed).toBe(false);
     const secondRedeem = await request(app)
       .post("/api/v1/parent-invites/redeem")
       .send({

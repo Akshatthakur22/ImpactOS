@@ -135,7 +135,7 @@ export function createPushService(repository: PushRepository, sender: WebPushSen
           message: {
             title: clip(recipient.title, 80),
             body: clip(recipient.body, 160),
-            url: "/parent/notices",
+            url: recipient.role === "coach" ? "/coach/notices" : "/parent/notices",
             tag: `notice-${announcementId}`,
           },
         })),
@@ -157,6 +157,25 @@ export function createPushService(repository: PushRepository, sender: WebPushSen
           },
         })),
         { ttlSeconds: 3 * 24 * 60 * 60 },
+      );
+    },
+    /** Send a test notification to the person's own devices so they can check delivery. */
+    async sendTest(academyId: string, userId: string): Promise<DeliverySummary> {
+      if (!sender) {
+        throw new PushError(503, "PUSH_NOT_CONFIGURED", "Notifications are not set up for this academy yet.");
+      }
+      const recipients = uniqueByEndpoint(await repository.listUserRecipients(academyId, userId));
+      return deliver(
+        recipients.map((recipient) => ({
+          recipient,
+          message: {
+            title: "Test notification",
+            body: "Notifications are working on this device.",
+            url: "/",
+            tag: "test-notification",
+          },
+        })),
+        { ttlSeconds: 10 * 60 },
       );
     },
     /** Remind assigned coaches about classes starting soon. Safe to run from several instances. */

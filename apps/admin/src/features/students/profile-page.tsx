@@ -19,6 +19,7 @@ import {
   updateStudentGuardian,
 } from "@/lib/academy-api";
 import { createGuardianInvite, revokeGuardianInvite } from "@/lib/operations-api";
+import { InviteShareCard } from "./invite-share-card";
 
 const statuses: StudentStatus[] = ["lead", "pending", "active", "suspended", "completed", "withdrawn"];
 const label: Record<StudentStatus, string> = {
@@ -101,7 +102,7 @@ export default function StudentProfilePage({ studentId }: { studentId: string })
     setSaving(true); setError(null);
     try {
       if (pending) { await revokeGuardianInvite(accessToken, refreshSession, id); setNotice("Invite revoked."); }
-      else { const created = await createGuardianInvite(accessToken, refreshSession, id); setInvite(created); setNotice(`One-time invite created for ${created.email}.`); }
+      else { const created = await createGuardianInvite(accessToken, refreshSession, id); setInvite(created); }
       await load(accessToken);
     } catch (caught) { setError(caught instanceof Error ? caught.message : "Could not update the invite."); }
     finally { setSaving(false); }
@@ -136,7 +137,7 @@ export default function StudentProfilePage({ studentId }: { studentId: string })
         {student && canWrite && <div className="flex gap-2"><Button variant="outline" onClick={startEdit}>Edit profile</Button><Button variant="outline" onClick={() => void remove()}>Delete</Button></div>}
       </div>
       {(error || notice) && <div role={error ? "alert" : "status"} className={`mb-4 rounded-lg border px-4 py-3 text-sm ${error ? "border-[#f1d8d2] bg-[#fff7f5] text-[#984d3f]" : "border-[#cce3dd] bg-[#eff8f5] text-accent"}`}>{error ?? notice}<button className="float-right" onClick={() => { setError(null); setNotice(null); }}>×</button></div>}
-      {invite && <div className="mb-4 rounded-lg border border-[#cce3dd] bg-[#eff8f5] px-4 py-3 text-sm"><strong>Parent invite code</strong><code className="ml-3 select-all font-semibold">{invite.token}</code><span className="ml-3 text-muted">Share with {invite.email}; expires {new Date(invite.expiresAt).toLocaleString()}.</span><button className="float-right px-2" aria-label="Dismiss invite" onClick={() => setInvite(null)}>×</button></div>}
+      {invite && <InviteShareCard invite={invite} onDismiss={() => setInvite(null)} className="mb-4" />}
       {loading ? <div className="rounded-xl border border-line bg-white p-8 text-sm text-muted">Loading student record…</div> : !student ? <div className="rounded-xl border border-line bg-white p-8"><h1 className="text-lg font-semibold">Student not found</h1><p className="mt-1 text-sm text-muted">This record may have been removed or you may not have access to it.</p></div> : <>
         <header className="mb-5 flex flex-wrap items-center gap-4 rounded-2xl border border-line bg-white p-5 sm:p-6">
           <span className="grid h-14 w-14 place-items-center rounded-full bg-[#e8f2ef] text-lg font-semibold text-accent">{student.firstName[0]}{student.lastName[0]}</span>

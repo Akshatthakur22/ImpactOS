@@ -16,6 +16,8 @@ import {
   type OperationsRepository,
 } from "../../db/operations.repository.js";
 import { passwordHasher } from "../auth/password.js";
+import { logEmailFailure } from "../email/smtp-mailer.js";
+import type { AccountWelcomeEmail } from "../email/templates.js";
 
 export class OperationsError extends Error {
   constructor(
@@ -126,7 +128,11 @@ function isoDate(value: Date) {
 
 export function createOperationsService(
   repository: OperationsRepository,
-  options: { now?: () => Date } = {},
+  options: {
+    now?: () => Date;
+    /** Tells a new coach their account exists. Sent in the background; never includes the password. */
+    sendWelcomeEmail?: (input: AccountWelcomeEmail) => Promise<void>;
+  } = {},
 ) {
   const now = options.now ?? (() => new Date());
   return {
@@ -156,7 +162,9 @@ export function createOperationsService(
       }
     },
 
-    async createCoach(input: CreateCoachRequest & { academyId: string; createdBy: string }) {
+    async createCoach(
+      input: CreateCoachRequest & { academyId: string; createdBy: string; academyName?: string },
+    ) {
       try {
         const passwordHash = await passwordHasher.hash(input.password);
         const coach = await repository.createCoach({
@@ -175,6 +183,12 @@ export function createOperationsService(
           ...(input.yearsExperience !== undefined ? { yearsExperience: input.yearsExperience } : {}),
           ...(input.joinedOn ? { joinedOn: input.joinedOn } : {}),
         });
+        options.sendWelcomeEmail?.({
+          email: input.email,
+          displayName: input.displayName,
+          academyName: input.academyName ?? null,
+          role: "coach",
+        }).catch((error: unknown) => logEmailFailure("coach_welcome_email_failed", error));
         return coach;
       } catch (error) {
         translateError(error);

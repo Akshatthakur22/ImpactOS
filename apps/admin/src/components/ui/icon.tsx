@@ -36,7 +36,9 @@ export type IconName =
   | "sparkle"
   | "wifi-off"
   | "download"
-  | "receipt";
+  | "receipt"
+  | "copy"
+  | "share";
 
 const paths: Record<IconName, React.ReactNode> = {
   dashboard: <><rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="4" rx="1.5"/><rect x="13.5" y="9.5" width="7" height="11" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/></>,
@@ -75,6 +77,8 @@ const paths: Record<IconName, React.ReactNode> = {
   "wifi-off": <><path d="M3 3l18 18"/><path d="M8.5 16.4a5 5 0 0 1 6.3-.5M5 12.9a10 10 0 0 1 4.2-2.4M19 12.9a10 10 0 0 0-3.2-2M2 9.3a14.5 14.5 0 0 1 4-2.6M22 9.3A14.5 14.5 0 0 0 11 5.6"/><path d="M12 20h.01"/></>,
   download: <><path d="M12 4v11M7.5 10.5 12 15l4.5-4.5"/><path d="M4.5 19.5h15"/></>,
   receipt: <><path d="M6 3.5h12v17l-2.5-1.5-2 1.5-1.5-1.5-1.5 1.5-2-1.5L6 20.5v-17Z"/><path d="M9 8h6M9 11.5h6M9 15h3.5"/></>,
+  copy: <><rect x="8.5" y="8.5" width="12" height="12" rx="2.5"/><path d="M15.5 8.5V6a2.5 2.5 0 0 0-2.5-2.5H6A2.5 2.5 0 0 0 3.5 6v7A2.5 2.5 0 0 0 6 15.5h2.5"/></>,
+  share: <><path d="M12 3v12M7.5 7.5 12 3l4.5 4.5"/><path d="M8 11H6.5A2.5 2.5 0 0 0 4 13.5v5A2.5 2.5 0 0 0 6.5 21h11a2.5 2.5 0 0 0 2.5-2.5v-5a2.5 2.5 0 0 0-2.5-2.5H16"/></>,
 };
 
 export function Icon({ name, size = 18, strokeWidth = 1.8, ...props }: SVGProps<SVGSVGElement> & {
