@@ -24,13 +24,33 @@ export function isAllowedPushEndpoint(endpoint: string) {
   return PUSH_SERVICE_HOSTS.some((allowed) => host === allowed || host.endsWith(`.${allowed}`));
 }
 
+export type WebPushKind = "notice" | "reminder" | "attendance" | "progress" | "test";
+
+/** A button under the notification (Android and desktop; iOS shows none and opens `url`). */
+export type WebPushAction = {
+  /** Identifier the service worker uses to find the action's path. */
+  action: string;
+  /** Short verb-first label, e.g. "Check in". Keep it under about 20 characters. */
+  title: string;
+  /** Same-origin app path opened by this button. */
+  url: string;
+};
+
+/** The payload the service worker (public/sw.js) turns into a notification. */
 export type WebPushMessage = {
+  kind: WebPushKind;
   title: string;
   body: string;
   /** Same-origin app path opened when the notification is tapped. */
   url: string;
   /** Replaces an earlier notification with the same tag instead of stacking. */
   tag?: string;
+  /** At most two are shown. */
+  actions?: WebPushAction[];
+  /** Adds one to the unread count on the app icon. */
+  countsAsUnread?: boolean;
+  /** When the event happened (ms since epoch), so late deliveries show the right time. */
+  timestamp?: number;
 };
 
 export type WebPushTarget = { endpoint: string; p256dh: string; authSecret: string };
@@ -73,7 +93,7 @@ export function createWebPushSender(config: {
       try {
         await webpush.sendNotification(
           { endpoint: target.endpoint, keys: { p256dh: target.p256dh, auth: target.authSecret } },
-          JSON.stringify(message),
+          JSON.stringify({ ...message, timestamp: message.timestamp ?? Date.now() }),
           {
             vapidDetails,
             TTL: options.ttlSeconds,

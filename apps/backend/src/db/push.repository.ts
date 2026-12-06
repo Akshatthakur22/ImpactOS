@@ -10,6 +10,7 @@ import {
   guardians,
   notificationPreferences,
   studentGuardians,
+  students,
   trainingSessions,
   users,
   webPushSubscriptions,
@@ -106,9 +107,9 @@ export function createPushRepository(db: Database) {
         .limit(1);
       return Boolean(row);
     },
-    /** Owners and staff, plus the guardians of students recorded in the session. */
-    async listSessionRecipients(academyId: string, sessionId: string): Promise<PushRecipient[]> {
-      const staff = await db
+    /** Owners and staff who get attendance alerts. */
+    async listAttendanceStaffRecipients(academyId: string): Promise<PushRecipient[]> {
+      return db
         .select(recipientColumns)
         .from(webPushSubscriptions)
         .innerJoin(users, activeSubscriptionOwner)
@@ -120,9 +121,21 @@ export function createPushRepository(db: Database) {
             wants("attendance"),
           ),
         );
-      const parents = await db
-        .select(recipientColumns)
+    },
+    /** Guardians of students recorded in the session, one row per device and child. */
+    async listAttendanceParentRecipients(academyId: string, sessionId: string) {
+      return db
+        .select({
+          ...recipientColumns,
+          studentId: students.id,
+          studentFirstName: students.firstName,
+          status: attendanceRecords.status,
+        })
         .from(attendanceRecords)
+        .innerJoin(
+          students,
+          and(eq(students.id, attendanceRecords.studentId), eq(students.academyId, attendanceRecords.academyId)),
+        )
         .innerJoin(studentGuardians, eq(studentGuardians.studentId, attendanceRecords.studentId))
         .innerJoin(guardians, eq(guardians.id, studentGuardians.guardianId))
         .innerJoin(
@@ -142,8 +155,28 @@ export function createPushRepository(db: Database) {
             eq(studentGuardians.academyId, academyId),
             eq(users.role, "parent"),
           ),
-        );
-      return [...staff, ...parents];
+        )
+        .orderBy(students.firstName);
+    },
+    /** Batch name and attendance counts for a session. */
+    async getSessionSummary(academyId: string, sessionId: string) {
+      const [session] = await db
+        .select({ batchName: batches.name })
+        .from(trainingSessions)
+        .innerJoin(batches, eq(batches.id, trainingSessions.batchId))
+        .where(and(eq(trainingSessions.id, sessionId), eq(trainingSessions.academyId, academyId)))
+        .limit(1);
+      const rows = await db
+        .select({ status: attendanceRecords.status, count: sql<number>`count(*)::int` })
+        .from(attendanceRecords)
+        .where(and(eq(attendanceRecords.sessionId, sessionId), eq(attendanceRecords.academyId, academyId)))
+        .groupBy(attendanceRecords.status);
+      return {
+        batchName: session?.batchName ?? null,
+        counts: Object.fromEntries(rows.map((row) => [row.status, Number(row.count)])) as Partial<
+          Record<"present" | "absent" | "late" | "excused", number>
+        >,
+      };
     },
     /** Parents and coaches who can see the announcement, matching their notice lists. */
     async listAnnouncementRecipients(academyId: string, announcementId: string) {
@@ -214,8 +247,12 @@ export function createPushRepository(db: Database) {
     },
     async listStudentParentRecipients(academyId: string, studentId: string) {
       return db
-        .select(recipientColumns)
+        .select({ ...recipientColumns, studentFirstName: students.firstName })
         .from(studentGuardians)
+        .innerJoin(
+          students,
+          and(eq(students.id, studentGuardians.studentId), eq(students.academyId, studentGuardians.academyId)),
+        )
         .innerJoin(guardians, eq(guardians.id, studentGuardians.guardianId))
         .innerJoin(
           webPushSubscriptions,

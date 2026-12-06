@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
 import { Icon, type IconName } from "@/components/ui/icon";
+import { useAppBadge } from "@/features/pwa/app-badge";
 import { BrandMark } from "./portal-splash";
 import { useOnlineStatus } from "./use-online-status";
 
@@ -30,6 +31,7 @@ export function PortalShell({
   navItems,
   noticesHref,
   unreadCount,
+  unreadCountKnown = true,
   offlineMessage = "You’re offline. Information shown may be out of date.",
   children,
 }: {
@@ -37,12 +39,15 @@ export function PortalShell({
   navItems: readonly PortalNavItem[];
   noticesHref: string;
   unreadCount: number;
+  /** False until notices have loaded, so the app icon's badge isn't cleared by a failed load. */
+  unreadCountKnown?: boolean;
   offlineMessage?: string;
   children: ReactNode;
 }) {
   const pathname = usePathname();
   const online = useOnlineStatus();
   const noticesActive = pathname === noticesHref;
+  useAppBadge(unreadCountKnown ? unreadCount : null);
 
   return (
     <div className="min-h-dvh bg-surface-secondary text-foreground">

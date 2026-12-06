@@ -55,6 +55,8 @@ type CoachContextValue = {
   request: PortalRequest;
   sessions: TrainingSession[];
   announcements: ParentAnnouncement[];
+  /** True once notices have loaded at least once. */
+  announcementsLoaded: boolean;
   students: CoachStudent[];
   queue: QueuedAttendance[];
   loading: boolean;
@@ -87,6 +89,7 @@ export function CoachProvider({ user, children }: { user: PublicUser; children: 
   const timeZone = user.academyTimezone ?? "Asia/Kolkata";
   const [sessions, setSessions] = useState<TrainingSession[]>([]);
   const [announcements, setAnnouncements] = useState<ParentAnnouncement[]>([]);
+  const [announcementsLoaded, setAnnouncementsLoaded] = useState(false);
   const [students, setStudents] = useState<CoachStudent[]>([]);
   const [queue, setQueue] = useState<QueuedAttendance[]>([]);
   const [loading, setLoading] = useState(true);
@@ -113,7 +116,10 @@ export function CoachProvider({ user, children }: { user: PublicUser; children: 
       request("/coach/announcements", ParentAnnouncementListSchema),
       request("/coach/me/students", z.object({ students: CoachStudentSchema.array() })),
     ]);
-    if (noticeResult.status === "fulfilled") setAnnouncements(noticeResult.value.announcements);
+    if (noticeResult.status === "fulfilled") {
+      setAnnouncements(noticeResult.value.announcements);
+      setAnnouncementsLoaded(true);
+    }
     if (studentResult.status === "fulfilled") setStudents(studentResult.value.students);
     const failure = [sessionResult, studentResult].find((result) => result.status === "rejected");
     setLoadError(
@@ -316,6 +322,7 @@ export function CoachProvider({ user, children }: { user: PublicUser; children: 
       request,
       sessions,
       announcements,
+      announcementsLoaded,
       students,
       queue,
       loading,
@@ -337,6 +344,7 @@ export function CoachProvider({ user, children }: { user: PublicUser; children: 
       request,
       sessions,
       announcements,
+      announcementsLoaded,
       students,
       queue,
       loading,
