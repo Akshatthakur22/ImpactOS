@@ -14,7 +14,8 @@ if (!recipient || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(recipient)) {
   process.exit(2);
 }
 
-const settings = smtpSettings(loadEnv());
+const env = loadEnv();
+const settings = smtpSettings(env);
 if (!settings) {
   console.error("Email is off. Set SMTP_HOST, SMTP_USER, SMTP_PASSWORD, and EMAIL_FROM.");
   process.exit(1);
@@ -29,7 +30,7 @@ if (problem) {
 }
 console.log(`Signed in. Sending a test email from ${settings.from}…`);
 try {
-  await mailer.send(testEmail(recipient));
+  await mailer.send(testEmail(recipient, `${env.WEB_ORIGIN}/login`));
   console.log("Sent. If it doesn't arrive within a few minutes, check the spam folder and the domain's SPF and DKIM records.");
 } catch (error) {
   console.error(`Sending failed. ${describeEmailFailure(error)}`);

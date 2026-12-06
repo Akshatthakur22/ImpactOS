@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, useCallback } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { Icon } from "@/components/ui/icon";
 import { useAuth } from "@/hooks/use-auth";
@@ -10,134 +10,73 @@ import { PageLoader } from "@/components/brand/page-loader";
 
 type NotificationItem = {
   id: string;
-  type: "notice" | "activity";
   title: string;
   detail: string;
   time: string;
-  timestamp: number;
-  unread: boolean;
-  link: string;
-  badge?: string;
-  badgeColor?: string;
-  icon: "megaphone" | "check-circle" | "people" | "calendar";
-  iconBg: string;
-  iconColor: string;
+  badge: string;
+  badgeColor: string;
 };
 
-function formatRelativeTime(dateString: string | null | undefined): string {
-  if (!dateString) return "Just now";
-  const now = Date.now();
-  const past = new Date(dateString).getTime();
-  const diffInMinutes = Math.floor((now - past) / 60000);
-
+function formatRelativeTime(dateString: string): string {
+  const diffInMinutes = Math.floor((Date.now() - new Date(dateString).getTime()) / 60000);
   if (diffInMinutes < 1) return "Just now";
   if (diffInMinutes < 60) return `${diffInMinutes}m ago`;
   const diffInHours = Math.floor(diffInMinutes / 60);
   if (diffInHours < 24) return `${diffInHours}h ago`;
-  const diffInDays = Math.floor(diffInHours / 24);
-  return `${diffInDays}d ago`;
+  return `${Math.floor(diffInHours / 24)}d ago`;
 }
 
+function toItem(item: AdminAnnouncement): NotificationItem {
+  const published = item.status === "published";
+  return {
+    id: `notice-${item.id}`,
+    title: item.title,
+    detail: item.body,
+    time: formatRelativeTime(item.publishedAt || item.createdAt),
+    badge: published ? `Published to ${item.audience}` : "Draft notice",
+    badgeColor: published ? "bg-[#34C759]/10 text-[#34C759]" : "bg-[#FF9500]/10 text-[#FF9500]",
+  };
+}
+
+/** Notices in the admin header. What you have read is remembered per person on this browser. */
 export function NotificationPopover() {
-  const { accessToken, refreshSession } = useAuth();
+  const { accessToken, refreshSession, user } = useAuth();
+  const storageKey = `sportdesk-read-notifications:${user?.id ?? "anonymous"}`;
   const [open, setOpen] = useState(false);
-  const [activeTab, setActiveTab] = useState<"all" | "notices" | "activity">("all");
   const [notifications, setNotifications] = useState<NotificationItem[]>([]);
   const [readIds, setReadIds] = useState<Set<string>>(new Set());
   const [loading, setLoading] = useState(false);
+  const [loadFailed, setLoadFailed] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
 
-  // Initialize read notifications from localStorage
   useEffect(() => {
     try {
-      const stored = window.localStorage.getItem("sportdesk-read-notifications");
-      if (stored) {
-        setReadIds(new Set(JSON.parse(stored)));
-      }
+      const stored = window.localStorage.getItem(storageKey);
+      setReadIds(new Set(stored ? (JSON.parse(stored) as string[]) : []));
     } catch {
-      // Storage unavailable in private browsing
+      // Storage unavailable (private browsing): everything shows as unread.
     }
-  }, []);
+  }, [storageKey]);
 
-  // Fetch notices & synthesize operational alerts
-  const loadNotifications = useCallback(async () => {
+  useEffect(() => {
     if (!accessToken) return;
     setLoading(true);
-    try {
-      let announcements: AdminAnnouncement[] = [];
-      try {
-        announcements = await getAnnouncements(accessToken, refreshSession);
-      } catch {
-        // Fallback gracefully if endpoint cannot be reached
-      }
-
-      // Convert announcements to notification items
-      const noticeItems: NotificationItem[] = announcements.map((item) => ({
-        id: `notice-${item.id}`,
-        type: "notice",
-        title: item.title,
-        detail: item.body,
-        time: formatRelativeTime(item.publishedAt || item.createdAt),
-        timestamp: new Date(item.publishedAt || item.createdAt).getTime(),
-        unread: !readIds.has(`notice-${item.id}`),
-        link: "/notices",
-        badge: item.status === "published" ? `Published to ${item.audience}` : "Draft notice",
-        badgeColor:
-          item.status === "published"
-            ? "bg-[#34C759]/10 text-[#34C759]"
-            : "bg-[#FF9500]/10 text-[#FF9500]",
-        icon: "megaphone",
-        iconBg: "bg-accent/10",
-        iconColor: "text-accent",
-      }));
-
-      // Standard operational real-time system alerts
-      const defaultActivityItems: NotificationItem[] = [
-        {
-          id: "activity-welcome",
-          type: "activity",
-          title: "System Online & Synchronized",
-          detail: "Academy schedule, attendance engine, and staff access are active.",
-          time: "Today",
-          timestamp: Date.now() - 3600000,
-          unread: !readIds.has("activity-welcome"),
-          link: "/operations?section=calendar",
-          badge: "Operations",
-          badgeColor: "bg-accent/10 text-accent",
-          icon: "calendar",
-          iconBg: "bg-accent/10",
-          iconColor: "text-accent",
-        },
-        {
-          id: "activity-attendance",
-          type: "activity",
-          title: "Coach Check-in Station Ready",
-          detail: "Coaches can submit attendance records directly from mobile or web rosters.",
-          time: "1h ago",
-          timestamp: Date.now() - 7200000,
-          unread: !readIds.has("activity-attendance"),
-          link: "/operations?section=attendance",
-          badge: "Attendance",
-          badgeColor: "bg-[#34C759]/10 text-[#34C759]",
-          icon: "check-circle",
-          iconBg: "bg-[#34C759]/10",
-          iconColor: "text-[#34C759]",
-        },
-      ];
-
-      const combined = [...noticeItems, ...defaultActivityItems].sort(
-        (a, b) => b.timestamp - a.timestamp,
-      );
-
-      setNotifications(combined);
-    } finally {
-      setLoading(false);
-    }
-  }, [accessToken, refreshSession, readIds]);
-
-  useEffect(() => {
-    void loadNotifications();
-  }, [loadNotifications]);
+    getAnnouncements(accessToken, refreshSession)
+      .then((announcements) => {
+        setNotifications(
+          [...announcements]
+            .sort(
+              (a, b) =>
+                new Date(b.publishedAt || b.createdAt).getTime() -
+                new Date(a.publishedAt || a.createdAt).getTime(),
+            )
+            .map(toItem),
+        );
+        setLoadFailed(false);
+      })
+      .catch(() => setLoadFailed(true))
+      .finally(() => setLoading(false));
+  }, [accessToken, refreshSession]);
 
   // Handle outside click & ESC key to close popover
   useEffect(() => {
@@ -163,47 +102,17 @@ export function NotificationPopover() {
     };
   }, [open]);
 
-  // Mark all as read
-  function markAllAsRead() {
-    const nextReadIds = new Set(readIds);
-    notifications.forEach((item) => nextReadIds.add(item.id));
-    setReadIds(nextReadIds);
+  function markAsRead(ids: string[]) {
+    const next = new Set([...readIds, ...ids]);
+    setReadIds(next);
     try {
-      window.localStorage.setItem(
-        "sportdesk-read-notifications",
-        JSON.stringify(Array.from(nextReadIds)),
-      );
+      window.localStorage.setItem(storageKey, JSON.stringify(Array.from(next)));
     } catch {
       // Ignore storage errors
     }
-    setNotifications((prev) => prev.map((item) => ({ ...item, unread: false })));
   }
 
-  // Mark single as read
-  function markAsRead(id: string) {
-    const nextReadIds = new Set(readIds);
-    nextReadIds.add(id);
-    setReadIds(nextReadIds);
-    try {
-      window.localStorage.setItem(
-        "sportdesk-read-notifications",
-        JSON.stringify(Array.from(nextReadIds)),
-      );
-    } catch {
-      // Ignore storage errors
-    }
-    setNotifications((prev) =>
-      prev.map((item) => (item.id === id ? { ...item, unread: false } : item)),
-    );
-  }
-
-  const unreadCount = notifications.filter((item) => item.unread).length;
-
-  const filteredNotifications = notifications.filter((item) => {
-    if (activeTab === "notices") return item.type === "notice";
-    if (activeTab === "activity") return item.type === "activity";
-    return true;
-  });
+  const unreadCount = notifications.filter((item) => !readIds.has(item.id)).length;
 
   return (
     <div className="relative" ref={containerRef}>
@@ -248,7 +157,7 @@ export function NotificationPopover() {
             {unreadCount > 0 && (
               <button
                 type="button"
-                onClick={markAllAsRead}
+                onClick={() => markAsRead(notifications.map((item) => item.id))}
                 className="text-[11px] font-semibold text-accent hover:underline"
               >
                 Mark all read
@@ -256,76 +165,43 @@ export function NotificationPopover() {
             )}
           </div>
 
-          {/* Filter Tabs */}
-          <div className="flex items-center border-b border-[#E5E5EA] bg-[#F9F9FB] px-2 py-1.5 text-xs">
-            <button
-              type="button"
-              onClick={() => setActiveTab("all")}
-              className={`rounded-lg px-2.5 py-1 font-semibold transition-colors ${
-                activeTab === "all"
-                  ? "bg-white text-foreground shadow-xs"
-                  : "text-[#6E6E73] hover:text-foreground"
-              }`}
-            >
-              All ({notifications.length})
-            </button>
-            <button
-              type="button"
-              onClick={() => setActiveTab("notices")}
-              className={`rounded-lg px-2.5 py-1 font-semibold transition-colors ${
-                activeTab === "notices"
-                  ? "bg-white text-foreground shadow-xs"
-                  : "text-[#6E6E73] hover:text-foreground"
-              }`}
-            >
-              Notices ({notifications.filter((n) => n.type === "notice").length})
-            </button>
-            <button
-              type="button"
-              onClick={() => setActiveTab("activity")}
-              className={`rounded-lg px-2.5 py-1 font-semibold transition-colors ${
-                activeTab === "activity"
-                  ? "bg-white text-foreground shadow-xs"
-                  : "text-[#6E6E73] hover:text-foreground"
-              }`}
-            >
-              Activity ({notifications.filter((n) => n.type === "activity").length})
-            </button>
-          </div>
-
           {/* List Content */}
           <div className="max-h-[340px] overflow-y-auto divide-y divide-[#E5E5EA]">
             {loading && notifications.length === 0 ? (
               <PageLoader label="Loading updates…" size={40} className="min-h-[120px] py-6" />
-            ) : filteredNotifications.length === 0 ? (
+            ) : notifications.length === 0 ? (
               <div className="p-8 text-center">
                 <span className="mx-auto grid h-10 w-10 place-items-center rounded-full bg-surface-secondary text-[#8E8E93]">
                   <Icon name="check-circle" size={18} />
                 </span>
-                <p className="mt-2.5 text-xs font-semibold text-foreground">All caught up!</p>
+                <p className="mt-2.5 text-xs font-semibold text-foreground">
+                  {loadFailed ? "Couldn’t load notices" : "No notices yet"}
+                </p>
                 <p className="mt-1 text-[11px] text-[#8E8E93]">
-                  {activeTab === "notices"
-                    ? "No notices have been published yet."
-                    : "No new activity alerts at this time."}
+                  {loadFailed
+                    ? "Check your connection, then open this again."
+                    : "Notices you write or publish appear here."}
                 </p>
               </div>
             ) : (
-              filteredNotifications.map((item) => (
+              notifications.map((item) => {
+                const unread = !readIds.has(item.id);
+                return (
                 <Link
                   key={item.id}
-                  href={item.link}
+                  href="/notices"
                   onClick={() => {
-                    markAsRead(item.id);
+                    markAsRead([item.id]);
                     setOpen(false);
                   }}
                   className={`group flex items-start gap-3 p-3.5 transition-colors hover:bg-surface-secondary/70 ${
-                    item.unread ? "bg-accent/[0.03]" : ""
+                    unread ? "bg-accent/[0.03]" : ""
                   }`}
                 >
                   <span
-                    className={`mt-0.5 grid h-8 w-8 shrink-0 place-items-center rounded-xl ${item.iconBg} ${item.iconColor}`}
+                    className="mt-0.5 grid h-8 w-8 shrink-0 place-items-center rounded-xl bg-accent/10 text-accent"
                   >
-                    <Icon name={item.icon} size={15} />
+                    <Icon name="megaphone" size={15} />
                   </span>
 
                   <div className="min-w-0 flex-1">
@@ -342,23 +218,20 @@ export function NotificationPopover() {
                       {item.detail}
                     </p>
 
-                    {item.badge && (
-                      <div className="mt-2 flex items-center gap-2">
-                        <span
-                          className={`rounded-md px-2 py-0.5 text-[10px] font-bold ${
-                            item.badgeColor || "bg-surface-secondary text-[#6E6E73]"
-                          }`}
-                        >
-                          {item.badge}
+                    <div className="mt-2 flex items-center gap-2">
+                      <span className={`rounded-md px-2 py-0.5 text-[10px] font-bold ${item.badgeColor}`}>
+                        {item.badge}
+                      </span>
+                      {unread && (
+                        <span className="h-1.5 w-1.5 rounded-full bg-accent">
+                          <span className="sr-only">Unread</span>
                         </span>
-                        {item.unread && (
-                          <span className="h-1.5 w-1.5 rounded-full bg-accent" />
-                        )}
-                      </div>
-                    )}
+                      )}
+                    </div>
                   </div>
                 </Link>
-              ))
+                );
+              })
             )}
           </div>
 

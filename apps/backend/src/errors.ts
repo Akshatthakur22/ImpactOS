@@ -14,3 +14,14 @@ export class DomainError extends Error {
     this.name = new.target.name;
   }
 }
+
+/**
+ * The PostgreSQL error code (such as 23505 for a duplicate) behind a failed query. Drizzle wraps
+ * driver errors and keeps the original as `cause`.
+ */
+export function databaseErrorCode(error: unknown): string | undefined {
+  if (typeof error !== "object" || error === null) return undefined;
+  if ("code" in error && typeof error.code === "string") return error.code;
+  if ("cause" in error) return databaseErrorCode(error.cause);
+  return undefined;
+}

@@ -2,16 +2,9 @@ import type { CreateStaffRequest, UpdateStaffRequest } from "@sportdesk/contract
 import type { UsersRepository } from "../../db/users.repository.js";
 import { logEmailFailure } from "../email/smtp-mailer.js";
 import type { AccountWelcomeEmail } from "../email/templates.js";
-import { DomainError } from "../../errors.js";
+import { DomainError, databaseErrorCode } from "../../errors.js";
 
 export class UsersError extends DomainError {}
-
-function databaseCode(error: unknown): string | undefined {
-  if (typeof error !== "object" || error === null) return undefined;
-  if ("code" in error && typeof error.code === "string") return error.code;
-  if ("cause" in error) return databaseCode(error.cause);
-  return undefined;
-}
 
 export function createUsersService(
   repository: UsersRepository,
@@ -45,7 +38,7 @@ export function createUsersService(
           createdBy: input.createdBy,
         });
       } catch (error) {
-        if (databaseCode(error) === "23505") {
+        if (databaseErrorCode(error) === "23505") {
           throw new UsersError(
             409,
             "EMAIL_ALREADY_EXISTS",

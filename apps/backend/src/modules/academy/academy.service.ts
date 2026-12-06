@@ -14,16 +14,9 @@ import type {
   UpdateStudentRequest,
 } from "@sportdesk/contracts";
 import { AcademyRepositoryError, type AcademyRepository } from "../../db/academy.repository.js";
-import { DomainError } from "../../errors.js";
+import { DomainError, databaseErrorCode } from "../../errors.js";
 
 export class AcademyError extends DomainError {}
-
-function getDatabaseErrorCode(error: unknown): string | undefined {
-  if (typeof error !== "object" || error === null) return undefined;
-  if ("code" in error && typeof error.code === "string") return error.code;
-  if ("cause" in error) return getDatabaseErrorCode(error.cause);
-  return undefined;
-}
 
 function translateError(error: unknown): never {
   if (error instanceof AcademyError) throw error;
@@ -89,7 +82,7 @@ function translateError(error: unknown): never {
       "This student already has an active enrollment in that batch.",
     );
   }
-  const databaseCode = getDatabaseErrorCode(error);
+  const databaseCode = databaseErrorCode(error);
   if (databaseCode === "23505") {
     throw new AcademyError(409, "DUPLICATE_RECORD", "A record with those details already exists.");
   }

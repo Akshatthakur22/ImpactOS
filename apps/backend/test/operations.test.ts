@@ -587,6 +587,86 @@ describe("Phase 1 operations API", () => {
     expect(held?.branchName).toBe("Main branch");
   });
 
+  it("closes the academy for a holiday: cancels that day’s classes and skips it when generating", async () => {
+    // 05:00 in Kolkata is 23:30 UTC the day before, so the holiday must use the academy’s own date.
+    const schedule = await request(app)
+      .post("/api/v1/schedules")
+      .set("Authorization", "Bearer owner-token")
+      .send({ batchId, dayOfWeek: 0, startTime: "05:00", endTime: "06:00" });
+    expect(schedule.status).toBe(201);
+    const generate = (day: string) =>
+      request(app)
+        .post("/api/v1/schedules/generate-sessions")
+        .set("Authorization", "Bearer owner-token")
+        .send({ from: day, to: day });
+    expect((await generate("2027-01-03")).body.data.createdCount).toBe(1);
+
+    const holiday = await request(app)
+      .post("/api/v1/holidays")
+      .set("Authorization", "Bearer owner-token")
+      .send({ date: "2027-01-03", name: "  New Year break " });
+    expect(holiday.status).toBe(201);
+    expect(holiday.body.data).toMatchObject({ date: "2027-01-03", name: "New Year break", cancelledSessions: 1 });
+    const sessions = await request(app)
+      .get("/api/v1/sessions?from=2027-01-02T00:00:00.000Z&to=2027-01-04T00:00:00.000Z")
+      .set("Authorization", "Bearer owner-token");
+    expect(sessions.body.data.sessions).toEqual([
+      expect.objectContaining({ startsAt: "2027-01-02T23:30:00.000Z", status: "cancelled" }),
+    ]);
+
+    const duplicate = await request(app)
+      .post("/api/v1/holidays")
+      .set("Authorization", "Bearer owner-token")
+      .send({ date: "2027-01-03", name: "Again" });
+    expect(duplicate.status).toBe(409);
+    expect(duplicate.body.error.code).toBe("HOLIDAY_EXISTS");
+    const impossible = await request(app)
+      .post("/api/v1/holidays")
+      .set("Authorization", "Bearer owner-token")
+      .send({ date: "2027-02-30", name: "Not a day" });
+    expect(impossible.status).toBe(400);
+
+    const later = await request(app)
+      .post("/api/v1/holidays")
+      .set("Authorization", "Bearer owner-token")
+      .send({ date: "2027-01-10", name: "Sports day" });
+    expect(later.body.data.cancelledSessions).toBe(0);
+    expect((await generate("2027-01-10")).body.data.createdCount).toBe(0);
+    const list = await request(app).get("/api/v1/holidays").set("Authorization", "Bearer owner-token");
+    expect(list.body.data.holidays.map((item: { date: string }) => item.date)).toEqual([
+      "2027-01-03",
+      "2027-01-10",
+    ]);
+    expect(
+      (await request(app).get("/api/v1/holidays").set("Authorization", "Bearer coach-token")).status,
+    ).toBe(403);
+
+    const removed = await request(app)
+      .delete(`/api/v1/holidays/${later.body.data.id}`)
+      .set("Authorization", "Bearer owner-token");
+    expect(removed.status).toBe(200);
+    expect((await generate("2027-01-10")).body.data.createdCount).toBe(1);
+    expect(
+      (
+        await request(app)
+          .delete(`/api/v1/holidays/${later.body.data.id}`)
+          .set("Authorization", "Bearer owner-token")
+      ).status,
+    ).toBe(404);
+  });
+
+  it("reports a duplicate as a conflict, not a server error", async () => {
+    const add = () =>
+      request(app)
+        .post("/api/v1/branches")
+        .set("Authorization", "Bearer owner-token")
+        .send({ name: "North Ground" });
+    expect((await add()).status).toBe(201);
+    const duplicate = await add();
+    expect(duplicate.status).toBe(409);
+    expect(duplicate.body.error.code).toBe("DUPLICATE_RECORD");
+  });
+
   it("answers a malformed class id with a validation error, not a server error", async () => {
     const roster = await request(app)
       .get("/api/v1/coach/sessions/not-a-class/roster")

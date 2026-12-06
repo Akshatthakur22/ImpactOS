@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import type { AcademyCatalog, Coach, AcademyBranch } from "@sportdesk/contracts";
+import { useEffect, useMemo, useState } from "react";
+import type { AcademyBranch, AcademyCatalog, Coach, Schedule } from "@sportdesk/contracts";
+import { PageLoader } from "@/components/brand/page-loader";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { getAcademyCatalog } from "@/lib/academy-api";
@@ -18,90 +19,80 @@ import { academyDate } from "@/lib/academy-time";
 
 type DayRule = {
   dayOfWeek: number;
-  dayName: string;
   startTime: string;
   endTime: string;
-  coachId: string;
-  facility: string;
+  branchId: string;
   isActive: boolean;
+  /** The saved weekly schedule this row edits, if there is one. */
   scheduleId?: string;
 };
 
-const INITIAL_DAYS: DayRule[] = [
-  { dayOfWeek: 1, dayName: "Monday", startTime: "08:00", endTime: "09:30", coachId: "", facility: "Main Ground", isActive: true },
-  { dayOfWeek: 2, dayName: "Tuesday", startTime: "08:00", endTime: "09:30", coachId: "", facility: "Main Ground", isActive: true },
-  { dayOfWeek: 3, dayName: "Wednesday", startTime: "08:00", endTime: "09:30", coachId: "", facility: "Main Ground", isActive: true },
-  { dayOfWeek: 4, dayName: "Thursday", startTime: "08:00", endTime: "09:30", coachId: "", facility: "Main Ground", isActive: true },
-  { dayOfWeek: 5, dayName: "Friday", startTime: "08:00", endTime: "09:30", coachId: "", facility: "Main Ground", isActive: true },
-  { dayOfWeek: 6, dayName: "Saturday", startTime: "08:00", endTime: "09:30", coachId: "", facility: "Main Ground", isActive: true },
-];
+/** Monday first, as the academy plans its week. */
+const DAYS = [
+  [1, "Monday"],
+  [2, "Tuesday"],
+  [3, "Wednesday"],
+  [4, "Thursday"],
+  [5, "Friday"],
+  [6, "Saturday"],
+  [0, "Sunday"],
+] as const;
 
+/** Classes are created this many days ahead when a weekly schedule is saved. */
+const GENERATE_DAYS = 60;
+
+function rulesFor(batchId: string, schedules: Schedule[]): DayRule[] {
+  return DAYS.map(([dayOfWeek]) => {
+    const saved = schedules.find((s) => s.batchId === batchId && s.dayOfWeek === dayOfWeek);
+    return saved
+      ? {
+          dayOfWeek,
+          startTime: saved.startTime,
+          endTime: saved.endTime,
+          branchId: saved.branchId ?? "",
+          isActive: saved.isActive,
+          scheduleId: saved.id,
+        }
+      : { dayOfWeek, startTime: "", endTime: "", branchId: "", isActive: false };
+  });
+}
+
+function addDays(date: string, days: number) {
+  return new Date(new Date(`${date}T00:00:00Z`).getTime() + days * 86_400_000).toISOString().slice(0, 10);
+}
+
+/** One batch's weekly timetable: which days it trains, when, and where. */
 export default function ScheduleRulesPage() {
   const { accessToken, refreshSession, user } = useAuth();
-  const canManage =
-    user?.role === "owner" ||
-    user?.permissions?.includes("schedules:write") === true ||
-    user?.permissions?.includes("academy:manage") === true;
+  const timeZone = user?.academyTimezone ?? "Asia/Kolkata";
+  const canManage = user?.role === "owner" || user?.permissions?.includes("schedules:write") === true;
 
   const [catalog, setCatalog] = useState<AcademyCatalog | null>(null);
   const [coaches, setCoaches] = useState<Coach[]>([]);
   const [branches, setBranches] = useState<AcademyBranch[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [schedules, setSchedules] = useState<Schedule[]>([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
-
-  // Top Selector Controls (Screen 5 in Reference Image)
   const [selectedBatchId, setSelectedBatchId] = useState("");
-  const [effectiveFrom, setEffectiveFrom] = useState(() => academyDate(new Date(), "Asia/Kolkata"));
-  const [repeatPattern, setRepeatPattern] = useState("mon-sat");
-  const [patternRadio, setPatternRadio] = useState<"every-week" | "custom" | "date-range">("every-week");
-
-  // Day Rules state
-  const [dayRules, setDayRules] = useState<DayRule[]>(INITIAL_DAYS);
+  const [effectiveFrom, setEffectiveFrom] = useState(() => academyDate(new Date(), timeZone));
+  const [dayRules, setDayRules] = useState<DayRule[]>([]);
 
   async function load(token: string) {
-    setLoading(true);
     try {
-      const [catRes, coachRes, branchRes, schedRes] = await Promise.all([
+      const [catalogRes, coachRes, branchRes, scheduleRes] = await Promise.all([
         getAcademyCatalog(token, refreshSession),
         getCoaches(token, refreshSession),
         getBranches(token, refreshSession),
         getSchedules(token, refreshSession),
       ]);
-      setCatalog(catRes);
+      setCatalog(catalogRes);
       setCoaches(coachRes.coaches);
       setBranches(branchRes.branches);
-
-      if (catRes.batches.length > 0 && !selectedBatchId) {
-        const firstBatch = catRes.batches[0]!;
-        setSelectedBatchId(firstBatch.id);
-
-        // Populate days if schedules already exist for this batch
-        const existing = schedRes.schedules.filter((s) => s.batchId === firstBatch.id);
-        if (existing.length > 0) {
-          setDayRules((prev) =>
-            prev.map((d) => {
-              const match = existing.find((s) => s.dayOfWeek === d.dayOfWeek);
-              if (match) {
-                return {
-                  ...d,
-                  startTime: match.startTime,
-                  endTime: match.endTime,
-                  facility: match.venue || "Main Ground",
-                  isActive: match.isActive,
-                  scheduleId: match.id,
-                };
-              }
-              return d;
-            })
-          );
-        }
-      }
+      setSchedules(scheduleRes.schedules);
+      setSelectedBatchId((id) => id || catalogRes.batches.find((b) => b.isActive)?.id || "");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not load schedule rules.");
-    } finally {
-      setLoading(false);
     }
   }
 
@@ -110,64 +101,67 @@ export default function ScheduleRulesPage() {
     void load(accessToken);
   }, [accessToken]);
 
-  // Update a single day's rule
-  function updateRule(dayIndex: number, field: keyof DayRule, value: unknown) {
-    setDayRules((prev) =>
-      prev.map((r) => (r.dayOfWeek === dayIndex ? { ...r, [field]: value } : r))
-    );
+  // Show the chosen batch's saved timetable whenever the batch (or the saved data) changes.
+  useEffect(() => {
+    setDayRules(rulesFor(selectedBatchId, schedules));
+  }, [selectedBatchId, schedules]);
+
+  const batchCoaches = useMemo(
+    () => coaches.filter((coach) => coach.batchIds?.includes(selectedBatchId)).map((coach) => coach.displayName),
+    [coaches, selectedBatchId],
+  );
+  const extraSlots = DAYS.filter(
+    ([day]) => schedules.filter((s) => s.batchId === selectedBatchId && s.dayOfWeek === day).length > 1,
+  ).map(([, name]) => name);
+
+  function updateRule(dayOfWeek: number, changes: Partial<DayRule>) {
+    setDayRules((rules) => rules.map((rule) => (rule.dayOfWeek === dayOfWeek ? { ...rule, ...changes } : rule)));
   }
 
-  // Clear all rules
-  function handleClearAll() {
-    setDayRules((prev) => prev.map((r) => ({ ...r, isActive: false })));
-  }
-
-  // Save Schedule Rules
-  async function handleSaveSchedule() {
+  async function handleSave() {
     if (!accessToken || !selectedBatchId) return;
+    const invalid = dayRules.find((rule) => rule.isActive && (!rule.startTime || !rule.endTime || rule.startTime >= rule.endTime));
+    if (invalid) {
+      const name = DAYS.find(([day]) => day === invalid.dayOfWeek)?.[1];
+      setError(`Set a start and end time for ${name}, with the end after the start.`);
+      return;
+    }
     setBusy(true);
     setError(null);
     setNotice(null);
-
     try {
-      const activeRules = dayRules.filter((r) => r.isActive);
-      for (const rule of activeRules) {
+      for (const rule of dayRules) {
+        const times = { startTime: rule.startTime, endTime: rule.endTime, branchId: rule.branchId || null };
         if (rule.scheduleId) {
-          await updateSchedule(accessToken, refreshSession, rule.scheduleId, {
-            dayOfWeek: rule.dayOfWeek,
-            startTime: rule.startTime,
-            endTime: rule.endTime,
-            venue: rule.facility,
-            isActive: true,
-          });
-        } else {
+          // Unticking a saved day stops new classes for it; past classes are kept.
+          await updateSchedule(accessToken, refreshSession, rule.scheduleId, rule.isActive ? { ...times, isActive: true } : { isActive: false });
+        } else if (rule.isActive) {
           await createSchedule(accessToken, refreshSession, {
             batchId: selectedBatchId,
             dayOfWeek: rule.dayOfWeek,
-            startTime: rule.startTime,
-            endTime: rule.endTime,
-            venue: rule.facility || "Main Ground",
+            ...times,
           });
         }
       }
-
-      // Generate future sessions
-      const todayStr = effectiveFrom || academyDate(new Date(), "Asia/Kolkata");
-      const toDate = new Date(new Date(todayStr).getTime() + 60 * 86_400_000);
-      const toStr = academyDate(toDate, "Asia/Kolkata");
-      await generateSessions(accessToken, refreshSession, { from: todayStr, to: toStr });
-
-      setNotice(`Weekly schedule saved successfully. Sessions generated for the next 60 days starting ${todayStr}.`);
+      const result = await generateSessions(accessToken, refreshSession, {
+        from: effectiveFrom,
+        to: addDays(effectiveFrom, GENERATE_DAYS - 1),
+      });
+      setNotice(
+        `Weekly schedule saved. ${result.createdCount} new ${result.createdCount === 1 ? "class" : "classes"} added for the next ${GENERATE_DAYS} days.`,
+      );
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not save weekly schedule.");
+      setError(err instanceof Error ? err.message : "Could not save the weekly schedule.");
     } finally {
       setBusy(false);
+      await load(accessToken);
     }
   }
 
+  const activeBatches = (catalog?.batches ?? []).filter((batch) => batch.isActive || batch.id === selectedBatchId);
+
   return (
     <div className="w-full space-y-4">
-      {/* Alert Notices */}
       {error && (
         <div role="alert" className="flex items-center justify-between rounded-xl border border-[#f1d8d2] bg-[#fff7f5] px-4 py-3 text-sm text-[#984d3f]">
           <span>{error}</span>
@@ -181,251 +175,132 @@ export default function ScheduleRulesPage() {
         </div>
       )}
 
-      {/* TOP CONFIGURATION BAR (Screen 5 in Reference Image) */}
-      <div className="flex flex-wrap items-center gap-4 rounded-2xl border border-line bg-white p-4 shadow-sm">
-        {/* Select Batch */}
-        <div className="flex flex-col gap-1">
-          <label className="text-[11px] font-semibold text-muted uppercase tracking-wider">Select Batch</label>
+      <div className="flex flex-wrap items-end gap-4 rounded-2xl border border-line bg-white p-4 shadow-sm">
+        <label className="flex flex-col gap-1">
+          <span className="text-[11px] font-semibold uppercase tracking-wider text-muted">Batch</span>
           <select
-            className="h-9 min-w-[200px] rounded-xl border border-line bg-[#f8fafb] px-3 text-xs font-semibold text-foreground outline-none focus:border-accent"
+            className="h-9 min-w-[220px] rounded-xl border border-line bg-[#f8fafb] px-3 text-xs font-semibold text-foreground outline-none focus:border-accent"
             value={selectedBatchId}
             onChange={(e) => setSelectedBatchId(e.target.value)}
           >
-            {(catalog?.batches ?? []).map((b) => (
-              <option key={b.id} value={b.id}>
-                {b.name} ({b.programName})
+            {activeBatches.length === 0 && <option value="">No batches yet</option>}
+            {activeBatches.map((batch) => (
+              <option key={batch.id} value={batch.id}>
+                {batch.name} ({batch.programName})
               </option>
             ))}
-            <option value="b1">U14 Cricket (Batch A)</option>
-            <option value="b2">U12 Football (Batch B)</option>
-            <option value="b3">Fitness Training (Adults)</option>
           </select>
-        </div>
-
-        {/* Effective From */}
-        <div className="flex flex-col gap-1">
-          <label className="text-[11px] font-semibold text-muted uppercase tracking-wider">Effective From</label>
-          <div className="flex items-center gap-2 rounded-xl border border-line bg-[#f8fafb] px-3 py-1.5 text-xs font-semibold text-foreground">
-            <span className="text-muted">📅</span>
-            <input
-              type="date"
-              className="bg-transparent text-xs font-semibold text-foreground outline-none"
-              value={effectiveFrom}
-              onChange={(e) => setEffectiveFrom(e.target.value)}
-            />
-            {loading && <span className="inline-block h-2 w-2 animate-ping rounded-full bg-accent" title="Syncing..." />}
-          </div>
-        </div>
-
-        {/* Repeat Pattern */}
-        <div className="flex flex-col gap-1">
-          <label className="text-[11px] font-semibold text-muted uppercase tracking-wider">Repeat</label>
-          <select
-            className="h-9 min-w-[200px] rounded-xl border border-line bg-[#f8fafb] px-3 text-xs font-semibold text-foreground outline-none focus:border-accent"
-            value={repeatPattern}
-            onChange={(e) => setRepeatPattern(e.target.value)}
-          >
-            <option value="mon-sat">Every week (Mon – Sat)</option>
-            <option value="mwf">Every week (Mon, Wed, Fri)</option>
-            <option value="tts">Every week (Tue, Thu, Sat)</option>
-            <option value="weekend">Weekends only (Sat, Sun)</option>
-          </select>
-        </div>
+        </label>
+        <label className="flex flex-col gap-1">
+          <span className="text-[11px] font-semibold uppercase tracking-wider text-muted">Create classes from</span>
+          <input
+            type="date"
+            className="h-9 rounded-xl border border-line bg-[#f8fafb] px-3 text-xs font-semibold text-foreground outline-none focus:border-accent"
+            value={effectiveFrom}
+            onChange={(e) => setEffectiveFrom(e.target.value)}
+          />
+        </label>
+        <p className="pb-2 text-xs text-muted">
+          Coaches: {batchCoaches.length ? batchCoaches.join(", ") : "none assigned yet (assign them in Coaches)"}
+        </p>
       </div>
 
-      {/* DAILY SCHEDULE TABLE / GRID (Screen 5 in Reference Image) */}
+      {extraSlots.length > 0 && (
+        <p role="status" className="rounded-xl border border-[#fde68a] bg-[#fffbeb] px-4 py-3 text-sm text-[#92400e]">
+          This batch has more than one class on {extraSlots.join(", ")}. This table edits the first one; change the
+          others in the Calendar.
+        </p>
+      )}
+
       <div className="overflow-hidden rounded-2xl border border-line bg-white shadow-sm">
-        <div className="overflow-x-auto">
-          <table className="w-full min-w-[850px] text-left text-xs">
-            <thead className="bg-[#f8fafb] text-[11px] font-semibold uppercase tracking-wider text-muted border-b border-line">
-              <tr>
-                <th className="px-5 py-3.5">Day</th>
-                <th className="px-4 py-3.5">Start Time</th>
-                <th className="px-4 py-3.5">End Time</th>
-                <th className="px-4 py-3.5">Coach</th>
-                <th className="px-4 py-3.5">Facility</th>
-                <th className="px-4 py-3.5 text-center">Active</th>
-                <th className="px-4 py-3.5 text-right">Remove</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-line">
-              {dayRules.map((rule) => (
-                <tr key={rule.dayOfWeek} className={`transition-colors ${rule.isActive ? "hover:bg-[#fbfcfc]" : "opacity-50 bg-[#fafafa]"}`}>
-                  {/* Day */}
-                  <td className="px-5 py-3.5 font-bold text-foreground text-sm">
-                    {rule.dayName}
-                  </td>
-
-                  {/* Start Time */}
-                  <td className="px-4 py-3.5">
-                    <Input
-                      type="time"
-                      value={rule.startTime}
-                      disabled={!rule.isActive}
-                      onChange={(e) => updateRule(rule.dayOfWeek, "startTime", e.target.value)}
-                      className="h-8 text-xs font-medium w-32"
-                    />
-                  </td>
-
-                  {/* End Time */}
-                  <td className="px-4 py-3.5">
-                    <Input
-                      type="time"
-                      value={rule.endTime}
-                      disabled={!rule.isActive}
-                      onChange={(e) => updateRule(rule.dayOfWeek, "endTime", e.target.value)}
-                      className="h-8 text-xs font-medium w-32"
-                    />
-                  </td>
-
-                  {/* Coach Selector */}
-                  <td className="px-4 py-3.5">
-                    <select
-                      className="h-8 rounded-lg border border-line bg-white px-2.5 text-xs font-medium text-foreground outline-none focus:border-accent"
-                      value={rule.coachId}
-                      disabled={!rule.isActive}
-                      onChange={(e) => updateRule(rule.dayOfWeek, "coachId", e.target.value)}
-                    >
-                      <option value="">Ravi Kumar</option>
-                      {coaches.map((c) => (
-                        <option key={c.id} value={c.id}>{c.displayName}</option>
-                      ))}
-                      <option value="c2">Imran Khan</option>
-                      <option value="c3">Alex Thomas</option>
-                      <option value="c4">Priya Sharma</option>
-                    </select>
-                  </td>
-
-                  {/* Facility Selector */}
-                  <td className="px-4 py-3.5">
-                    <select
-                      className="h-8 rounded-lg border border-line bg-white px-2.5 text-xs font-medium text-foreground outline-none focus:border-accent"
-                      value={rule.facility}
-                      disabled={!rule.isActive}
-                      onChange={(e) => updateRule(rule.dayOfWeek, "facility", e.target.value)}
-                    >
-                      <option value="Main Ground">Main Ground</option>
-                      <option value="Field A">Field A</option>
-                      <option value="Field B">Field B</option>
-                      <option value="Gym Hall">Gym Hall</option>
-                      <option value="Studio">Studio</option>
-                      <option value="Pool">Pool</option>
-                      {branches.map((b) => (
-                        <option key={b.id} value={b.name}>{b.name}</option>
-                      ))}
-                    </select>
-                  </td>
-
-                  {/* Active Toggle Switch */}
-                  <td className="px-4 py-3.5 text-center">
-                    <input
-                      type="checkbox"
-                      checked={rule.isActive}
-                      onChange={(e) => updateRule(rule.dayOfWeek, "isActive", e.target.checked)}
-                      className="size-4 rounded accent-accent cursor-pointer"
-                    />
-                  </td>
-
-                  {/* Remove Action */}
-                  <td className="px-4 py-3.5 text-right">
-                    <button
-                      type="button"
-                      onClick={() => updateRule(rule.dayOfWeek, "isActive", false)}
-                      className="text-muted hover:text-[#b91c1c] text-sm"
-                      title="Disable day"
-                    >
-                      🗑️
-                    </button>
-                  </td>
+        {!catalog ? (
+          <PageLoader label="Loading schedule…" size={40} className="min-h-[160px] py-6" />
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[640px] text-left text-xs">
+              <thead className="border-b border-line bg-[#f8fafb] text-[11px] font-semibold uppercase tracking-wider text-muted">
+                <tr>
+                  <th className="px-5 py-3.5">Day</th>
+                  <th className="px-4 py-3.5 text-center">Trains</th>
+                  <th className="px-4 py-3.5">Start</th>
+                  <th className="px-4 py-3.5">End</th>
+                  <th className="px-4 py-3.5">Facility</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-
-        {/* Action Row Below Table (Screen 5 in Reference Image) */}
-        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line bg-[#fcfdfd] p-4">
-          <div className="flex items-center gap-2">
-            <Button
-              size="sm"
-              variant="outline"
-              className="h-8 text-xs font-semibold"
-              onClick={() => {
-                setNotice("Additional time slot created for this batch.");
-              }}
-            >
-              + Add Time Slot
-            </Button>
-            <Button
-              size="sm"
-              variant="outline"
-              className="h-8 text-xs font-semibold"
-              onClick={() => {
-                setNotice("Schedule rules copied to clipboard for other batches.");
-              }}
-            >
-              Copy to Another Batch
-            </Button>
-            <Button
-              size="sm"
-              variant="ghost"
-              className="h-8 text-xs font-semibold text-muted hover:text-[#b91c1c]"
-              onClick={handleClearAll}
-            >
-              Clear All
-            </Button>
+              </thead>
+              <tbody className="divide-y divide-line">
+                {dayRules.map((rule) => {
+                  const name = DAYS.find(([day]) => day === rule.dayOfWeek)?.[1] ?? "";
+                  return (
+                    <tr key={rule.dayOfWeek} className={rule.isActive ? "" : "bg-[#fafafa] text-muted"}>
+                      <td className="px-5 py-3.5 text-sm font-bold">{name}</td>
+                      <td className="px-4 py-3.5 text-center">
+                        <input
+                          type="checkbox"
+                          aria-label={`${name}: this batch trains`}
+                          checked={rule.isActive}
+                          disabled={!canManage}
+                          onChange={(e) => updateRule(rule.dayOfWeek, { isActive: e.target.checked })}
+                          className="size-4 cursor-pointer rounded accent-accent"
+                        />
+                      </td>
+                      <td className="px-4 py-3.5">
+                        <Input
+                          type="time"
+                          aria-label={`${name} start time`}
+                          value={rule.startTime}
+                          disabled={!rule.isActive || !canManage}
+                          onChange={(e) => updateRule(rule.dayOfWeek, { startTime: e.target.value })}
+                          className="h-8 w-32 text-xs font-medium"
+                        />
+                      </td>
+                      <td className="px-4 py-3.5">
+                        <Input
+                          type="time"
+                          aria-label={`${name} end time`}
+                          value={rule.endTime}
+                          disabled={!rule.isActive || !canManage}
+                          onChange={(e) => updateRule(rule.dayOfWeek, { endTime: e.target.value })}
+                          className="h-8 w-32 text-xs font-medium"
+                        />
+                      </td>
+                      <td className="px-4 py-3.5">
+                        <select
+                          aria-label={`${name} facility`}
+                          className="h-8 rounded-lg border border-line bg-white px-2.5 text-xs font-medium text-foreground outline-none focus:border-accent"
+                          value={rule.branchId}
+                          disabled={!rule.isActive || !canManage}
+                          onChange={(e) => updateRule(rule.dayOfWeek, { branchId: e.target.value })}
+                        >
+                          <option value="">No facility</option>
+                          {branches
+                            .filter((branch) => branch.isActive || branch.id === rule.branchId)
+                            .map((branch) => (
+                              <option key={branch.id} value={branch.id}>{branch.name}</option>
+                            ))}
+                        </select>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
           </div>
-        </div>
-      </div>
+        )}
 
-      {/* RECURRING PATTERN & INFORMATION BOX (Screen 5 in Reference Image) */}
-      <div className="rounded-2xl border border-line bg-white p-5 shadow-sm space-y-4">
-        <h4 className="text-xs font-bold uppercase tracking-wider text-muted">Recurrence Pattern</h4>
-        <div className="flex flex-wrap gap-6 text-xs font-medium text-foreground">
-          <label className="flex items-center gap-2 cursor-pointer">
-            <input
-              type="radio"
-              name="pattern"
-              checked={patternRadio === "every-week"}
-              onChange={() => setPatternRadio("every-week")}
-              className="accent-accent"
-            />
-            Every week (Mon – Sat)
-          </label>
-          <label className="flex items-center gap-2 cursor-pointer">
-            <input
-              type="radio"
-              name="pattern"
-              checked={patternRadio === "custom"}
-              onChange={() => setPatternRadio("custom")}
-              className="accent-accent"
-            />
-            Custom days
-          </label>
-          <label className="flex items-center gap-2 cursor-pointer">
-            <input
-              type="radio"
-              name="pattern"
-              checked={patternRadio === "date-range"}
-              onChange={() => setPatternRadio("date-range")}
-              className="accent-accent"
-            />
-            Specific date range
-          </label>
-        </div>
-
-        {/* Helpful Explanation Notice */}
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line bg-[#f8fafb] p-4 text-xs text-muted">
-          <p className="leading-relaxed flex-1">
-            💡 <em>This schedule will automatically create sessions every week for the selected days. You can edit or cancel individual sessions from the calendar.</em>
+        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line bg-[#fcfdfd] p-4 text-xs text-muted">
+          <p className="flex-1 leading-relaxed">
+            Saving creates this batch’s classes for the next {GENERATE_DAYS} days, skipping holidays. Change or cancel a
+            single class in the Calendar. Unticking a day stops new classes; past classes are kept.
           </p>
-          <Button
-            className="bg-accent text-white hover:bg-accent-strong font-semibold text-xs px-5 h-9 rounded-xl shadow-sm"
-            onClick={() => void handleSaveSchedule()}
-            disabled={busy || !canManage}
-          >
-            {busy ? "Saving…" : "Save Schedule"}
-          </Button>
+          {canManage && (
+            <Button
+              className="h-9 rounded-xl bg-accent px-5 text-xs font-semibold text-white shadow-sm hover:bg-accent-strong"
+              onClick={() => void handleSave()}
+              disabled={busy || !selectedBatchId}
+            >
+              {busy ? "Saving…" : "Save weekly schedule"}
+            </Button>
+          )}
         </div>
       </div>
     </div>

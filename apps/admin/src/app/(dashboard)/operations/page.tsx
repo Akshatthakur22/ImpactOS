@@ -70,7 +70,7 @@ export default async function OperationsPage({
           id: "holidays",
           label: "Holidays",
           icon: <Icon name="calendar" size={15} />,
-          permissions: ["settings:manage", "schedules:read"],
+          permission: "schedules:read",
           content: <HolidaysPage />,
         },
       ]}

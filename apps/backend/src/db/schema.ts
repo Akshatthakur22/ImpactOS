@@ -1,4 +1,4 @@
-import { relations, sql } from "drizzle-orm";
+import { sql } from "drizzle-orm";
 import {
   boolean,
   check,
@@ -1312,75 +1312,27 @@ export const attendanceCorrections = pgTable(
   ],
 );
 
-export const academiesRelations = relations(academies, ({ many }) => ({ users: many(users) }));
-export const usersRelations = relations(users, ({ one, many }) => ({
-  academy: one(academies, { fields: [users.academyId], references: [academies.id] }),
-  sessions: many(authSessions),
-  permissions: many(userPermissions),
-}));
-export const authSessionsRelations = relations(authSessions, ({ one }) => ({
-  user: one(users, { fields: [authSessions.userId], references: [users.id] }),
-}));
-export const disciplinesRelations = relations(disciplines, ({ one, many }) => ({
-  academy: one(academies, { fields: [disciplines.academyId], references: [academies.id] }),
-  programs: many(programs),
-}));
-export const programsRelations = relations(programs, ({ one, many }) => ({
-  academy: one(academies, { fields: [programs.academyId], references: [academies.id] }),
-  discipline: one(disciplines, { fields: [programs.disciplineId], references: [disciplines.id] }),
-  batches: many(batches),
-}));
-export const batchesRelations = relations(batches, ({ one, many }) => ({
-  academy: one(academies, { fields: [batches.academyId], references: [academies.id] }),
-  program: one(programs, { fields: [batches.programId], references: [programs.id] }),
-  enrollments: many(enrollments),
-}));
-export const studentsRelations = relations(students, ({ one, many }) => ({
-  academy: one(academies, { fields: [students.academyId], references: [academies.id] }),
-  guardians: many(studentGuardians),
-  enrollments: many(enrollments),
-}));
-export const guardiansRelations = relations(guardians, ({ one, many }) => ({
-  academy: one(academies, { fields: [guardians.academyId], references: [academies.id] }),
-  user: one(users, { fields: [guardians.userId], references: [users.id] }),
-  students: many(studentGuardians),
-}));
-export const studentGuardiansRelations = relations(studentGuardians, ({ one }) => ({
-  student: one(students, { fields: [studentGuardians.studentId], references: [students.id] }),
-  guardian: one(guardians, { fields: [studentGuardians.guardianId], references: [guardians.id] }),
-}));
-export const enrollmentsRelations = relations(enrollments, ({ one }) => ({
-  academy: one(academies, { fields: [enrollments.academyId], references: [academies.id] }),
-  student: one(students, { fields: [enrollments.studentId], references: [students.id] }),
-  batch: one(batches, { fields: [enrollments.batchId], references: [batches.id] }),
-}));
-export const coachProfilesRelations = relations(coachProfiles, ({ one, many }) => ({
-  academy: one(academies, { fields: [coachProfiles.academyId], references: [academies.id] }),
-  user: one(users, { fields: [coachProfiles.userId], references: [users.id] }),
-  batches: many(batchCoaches),
-}));
-export const batchCoachesRelations = relations(batchCoaches, ({ one }) => ({
-  batch: one(batches, { fields: [batchCoaches.batchId], references: [batches.id] }),
-  coach: one(coachProfiles, { fields: [batchCoaches.coachId], references: [coachProfiles.id] }),
-}));
-export const batchSchedulesRelations = relations(batchSchedules, ({ one, many }) => ({
-  batch: one(batches, { fields: [batchSchedules.batchId], references: [batches.id] }),
-  sessions: many(trainingSessions),
-}));
-export const trainingSessionsRelations = relations(trainingSessions, ({ one, many }) => ({
-  batch: one(batches, { fields: [trainingSessions.batchId], references: [batches.id] }),
-  schedule: one(batchSchedules, {
-    fields: [trainingSessions.scheduleId],
-    references: [batchSchedules.id],
-  }),
-  attendance: many(attendanceRecords),
-}));
-export const attendanceRecordsRelations = relations(attendanceRecords, ({ one, many }) => ({
-  session: one(trainingSessions, {
-    fields: [attendanceRecords.sessionId],
-    references: [trainingSessions.id],
-  }),
-  student: one(students, { fields: [attendanceRecords.studentId], references: [students.id] }),
-  corrections: many(attendanceCorrections),
-}));
-
+/** Days the academy is closed. Adding one cancels that day’s classes; class generation skips it. */
+export const academyHolidays = pgTable(
+  "academy_holidays",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    academyId: uuid("academy_id")
+      .notNull()
+      .references(() => academies.id, { onDelete: "restrict" }),
+    /** Calendar date in the academy’s timezone. */
+    date: date("date", { mode: "string" }).notNull(),
+    name: varchar("name", { length: 120 }).notNull(),
+    createdBy: uuid("created_by").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true, mode: "date" }).notNull().defaultNow(),
+  },
+  (table) => [
+    uniqueIndex("academy_holidays_academy_date_uq").on(table.academyId, table.date),
+    check("academy_holidays_name_nonempty_chk", sql`length(btrim(${table.name})) > 0`),
+    foreignKey({
+      name: "academy_holidays_created_by_academy_fk",
+      columns: [table.createdBy, table.academyId],
+      foreignColumns: [users.id, users.academyId],
+    }).onDelete("restrict"),
+  ],
+);

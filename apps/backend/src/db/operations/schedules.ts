@@ -13,6 +13,7 @@ import { academyLocalDateTimeToUtc } from "../../modules/operations/academy-time
 import {
   academies,
   academyBranches,
+  academyHolidays,
   attendanceRecords,
   batchSchedules,
   batches,
@@ -399,11 +400,23 @@ export function createScheduleQueries(db: Database) {
             eq(batches.isActive, true),
           ),
         );
+      const holidays = await db
+        .select({ date: academyHolidays.date })
+        .from(academyHolidays)
+        .where(
+          and(
+            eq(academyHolidays.academyId, input.academyId),
+            gte(academyHolidays.date, input.from),
+            lte(academyHolidays.date, input.to),
+          ),
+        );
+      const closed = new Set(holidays.map((holiday) => holiday.date));
       const candidates: Array<typeof trainingSessions.$inferInsert> = [];
       const fromDay = new Date(`${input.from}T00:00:00.000Z`);
       const toDay = new Date(`${input.to}T00:00:00.000Z`);
       for (let day = fromDay; day <= toDay; day = new Date(day.getTime() + 86_400_000)) {
         const date = day.toISOString().slice(0, 10);
+        if (closed.has(date)) continue;
         for (const schedule of schedules) {
           if (
             schedule.dayOfWeek !== day.getUTCDay() ||

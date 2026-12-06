@@ -120,39 +120,6 @@ export function BrandError({ size = 56, className }: MarkProps) {
 }
 
 /**
- * Determinate progress (imports, uploads): the D fills from the bottom. `value` is 0–1.
- * Announced as a progress bar with `label`.
- */
-export function BrandProgress({
-  value,
-  label,
-  size = 56,
-  className,
-}: MarkProps & { value: number; label: string }) {
-  const maskId = useMaskId("sd-progress");
-  const clamped = Math.min(1, Math.max(0, value));
-  return (
-    <svg
-      viewBox="25 24 208 208"
-      width={size}
-      height={size}
-      className={cn("sd-anim shrink-0", className)}
-      role="progressbar"
-      aria-label={label}
-      aria-valuemin={0}
-      aria-valuemax={100}
-      aria-valuenow={Math.round(clamped * 100)}
-      style={{ "--p": clamped } as CSSProperties}
-      focusable="false"
-    >
-      <SymbolMask id={maskId} small={size < SMALL_CUT_BELOW_PX} />
-      <rect width="256" height="256" fill={TRACK_RED} mask={`url(#${maskId})`} opacity=".22" />
-      <rect className="sd-fill" width="256" height="256" fill={TRACK_RED} mask={`url(#${maskId})`} />
-    </svg>
-  );
-}
-
-/**
  * App launch and sign-in: the D pops, the track draws, then the name slides in (about 1.5 s,
  * once). Decorative only: it never holds the app back once the app is ready.
  */

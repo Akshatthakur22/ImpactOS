@@ -217,12 +217,6 @@ export const ApiErrorSchema = z.object({
   }),
 });
 
-export const HealthSchema = z.object({
-  status: z.literal("ok"),
-  service: z.literal("sportdesk-api"),
-  version: z.string(),
-});
-
 export const AdminAttendanceSummarySchema = z.object({
   expected: z.number().int().nonnegative(),
   marked: z.number().int().nonnegative(),
@@ -1275,6 +1269,25 @@ export const GenerateSessionsRequestSchema = z.object({
   to: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
 });
 export type GenerateSessionsRequest = z.infer<typeof GenerateSessionsRequestSchema>;
+
+/** A day the academy is closed, as a calendar date in the academy timezone. */
+export const HolidaySchema = z.object({
+  id: z.string().uuid(),
+  date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+  name: z.string().min(1),
+});
+export type Holiday = z.infer<typeof HolidaySchema>;
+
+export const CreateHolidayRequestSchema = z.object({
+  date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+  name: z.string().trim().min(1).max(120),
+});
+export type CreateHolidayRequest = z.infer<typeof CreateHolidayRequestSchema>;
+
+/** A new holiday, with how many of that day’s classes were cancelled. */
+export const CreatedHolidaySchema = HolidaySchema.extend({
+  cancelledSessions: z.number().int().min(0),
+});
 
 export const CreateSessionRequestSchema = z.object({
   startsAt: z.string().datetime(),

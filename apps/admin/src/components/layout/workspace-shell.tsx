@@ -102,7 +102,7 @@ const navigationGroups: NavigationGroup[] = [
             label: "Holidays",
             section: "holidays",
             icon: "calendar",
-            permissions: ["settings:manage"],
+            permissions: ["schedules:read"],
           },
         ],
       },
