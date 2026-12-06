@@ -20,7 +20,7 @@ The reference is a broader Next.js PWA with marketing, staff, and finance areas.
 
 Continue module by module, with the admin portal as the current focus, then complete coach app workflows, then parent app workflows. A feature that crosses roles still starts with its shared API contract, persistence, and authorization rules before each client view is added. This gives each client a testable workflow while keeping one source of truth.
 
-The detailed admin inventory, reference mapping, build order, finance decisions, and acceptance criteria are in [admin-implementation-plan.md](./admin-implementation-plan.md). The live dashboard, core student/catalog/coach/admissions/finance workflows, scheduling automation, attendance operations, and first coach progress slices are implemented in code. Staff permissions and token-based password recovery have an initial implementation; recovery delivery requires Resend configuration. Assessment templates, broader reports, and external announcement delivery remain gaps. This module-first sequence supersedes treating phase labels as a gate for the next task; phase groupings remain useful for scope and dependencies.
+The detailed admin inventory, reference mapping, build order, finance decisions, and acceptance criteria are in [admin-implementation-plan.md](./admin-implementation-plan.md). The live dashboard, core student/catalog/coach/admissions/finance workflows, scheduling automation, attendance operations, and first coach progress slices are implemented in code. Staff permissions and token-based password recovery have an initial implementation; recovery delivery requires SMTP email settings. Assessment templates, broader reports, and external announcement delivery remain gaps. This module-first sequence supersedes treating phase labels as a gate for the next task; phase groupings remain useful for scope and dependencies.
 
 ## Current state
 
@@ -74,7 +74,7 @@ Owner creates a coach and assigns a batch
 - Batch coach assignments still cannot be unassigned.
 - Parent invite codes are shown once for manual delivery; the app does not send email or SMS.
 - Attendance now has a secure local retry queue, session-first review, filters, summaries, and CSV export. Attendance notifications reach linked parents and owners/staff who turned them on; notice and parent-visible progress notifications reach eligible parents. Delivery requires VAPID keys on the API, and on iPhone/iPad the app must be on the Home Screen.
-- Staff permissions are API-enforced and owner-managed; email recovery requires Resend configuration. Additional staff lifecycle audit coverage remains.
+- Staff permissions are API-enforced and owner-managed; email recovery requires SMTP email settings. Additional staff lifecycle audit coverage remains.
 - The E2E checks use mocked API responses, not a real backend.
 
 Do not add these deferred features just to declare Phase 1 complete. The closeout is about proving the implemented workflow works on the intended clients.

@@ -1,19 +1,10 @@
-import { createHash, randomBytes } from "node:crypto";
 import type { CreateStaffRequest, UpdateStaffRequest } from "@sportdesk/contracts";
 import type { UsersRepository } from "../../db/users.repository.js";
 import { logEmailFailure } from "../email/smtp-mailer.js";
 import type { AccountWelcomeEmail } from "../email/templates.js";
+import { DomainError } from "../../errors.js";
 
-export class UsersError extends Error {
-  constructor(
-    readonly status: number,
-    readonly code: string,
-    message: string,
-  ) {
-    super(message);
-    this.name = "UsersError";
-  }
-}
+export class UsersError extends DomainError {}
 
 function databaseCode(error: unknown): string | undefined {
   if (typeof error !== "object" || error === null) return undefined;
@@ -26,8 +17,6 @@ export function createUsersService(
   repository: UsersRepository,
   passwordHasher: { hash(value: string): Promise<string> },
   options: {
-    webOrigin: string;
-    sendPasswordResetEmail?: (input: { email: string; resetUrl: string }) => Promise<void>;
     /** Tells new staff their account exists. Sent in the background; never includes the password. */
     sendWelcomeEmail?: (input: AccountWelcomeEmail) => Promise<void>;
   },
@@ -38,54 +27,6 @@ export function createUsersService(
   }
 
   return {
-    async requestPasswordReset(email: string) {
-      if (!options.sendPasswordResetEmail) {
-        throw new UsersError(
-          503,
-          "PASSWORD_RECOVERY_UNAVAILABLE",
-          "Password recovery email is not configured.",
-        );
-      }
-      const account = await repository.findActiveAccountByEmail(email);
-      if (account) {
-        const token = randomBytes(32).toString("base64url");
-        const now = new Date();
-        await repository.issuePasswordReset({
-          academyId: account.academyId,
-          userId: account.id,
-          tokenHash: createHash("sha256").update(token).digest("hex"),
-          expiresAt: new Date(now.getTime() + 30 * 60_000),
-          now,
-        });
-        try {
-          await options.sendPasswordResetEmail({
-            email: account.email,
-            resetUrl: `${options.webOrigin}/reset-password?token=${encodeURIComponent(token)}`,
-          });
-        } catch (error) {
-          logEmailFailure("password_reset_delivery_failed", error);
-        }
-      }
-      return {
-        message:
-          "If an active account uses that email, password reset instructions have been sent.",
-      };
-    },
-    async resetPassword(token: string, password: string) {
-      const passwordHash = await passwordHasher.hash(password);
-      const consumed = await repository.consumePasswordReset({
-        tokenHash: createHash("sha256").update(token).digest("hex"),
-        passwordHash,
-        now: new Date(),
-      });
-      if (!consumed)
-        throw new UsersError(
-          400,
-          "INVALID_RESET_TOKEN",
-          "This password reset link is invalid or expired. Request a new one.",
-        );
-      return { message: "Password updated. You can now sign in with your new password." };
-    },
     async listStaff(academyId: string) {
       return { staff: await list(academyId) };
     },

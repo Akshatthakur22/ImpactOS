@@ -183,7 +183,9 @@ export const CoachStudentHistorySchema = z.object({
 });
 export type CoachStudentHistory = z.infer<typeof CoachStudentHistorySchema>;
 
-export const ClientTypeSchema = z.enum(["web", "mobile"]);
+// Only the web app signs in. Its refresh token lives in an HttpOnly cookie and never appears in a
+// request or response body.
+export const ClientTypeSchema = z.enum(["web"]);
 export type ClientType = z.infer<typeof ClientTypeSchema>;
 
 export const LoginRequestSchema = z.object({
@@ -195,7 +197,6 @@ export type LoginRequest = z.infer<typeof LoginRequestSchema>;
 
 export const RefreshRequestSchema = z.object({
   clientType: ClientTypeSchema,
-  refreshToken: z.string().min(32).max(256).optional(),
 });
 export type RefreshRequest = z.infer<typeof RefreshRequestSchema>;
 
@@ -203,7 +204,6 @@ export const AuthDataSchema = z.object({
   accessToken: z.string().min(1),
   expiresAt: z.string().datetime(),
   user: PublicUserSchema,
-  refreshToken: z.string().min(32).optional(),
 });
 export type AuthData = z.infer<typeof AuthDataSchema>;
 

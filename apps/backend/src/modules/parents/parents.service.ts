@@ -2,17 +2,9 @@ import { createHash, randomBytes } from "node:crypto";
 import type { RedeemGuardianInviteRequest } from "@sportdesk/contracts";
 import { ParentRepositoryError, type ParentRepository } from "../../db/parent.repository.js";
 import { passwordHasher } from "../auth/password.js";
+import { DomainError } from "../../errors.js";
 
-export class ParentError extends Error {
-  constructor(
-    readonly status: number,
-    readonly code: string,
-    message: string,
-  ) {
-    super(message);
-    this.name = "ParentError";
-  }
-}
+export class ParentError extends DomainError {}
 
 function translateError(error: unknown): never {
   if (error instanceof ParentError) throw error;

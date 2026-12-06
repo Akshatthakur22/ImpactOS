@@ -53,7 +53,7 @@ This is the app organization, not a claim that every blueprint module is complet
 
 | Area                       | Present in this repo                                                                                                                                                | Main gap                                                                                                                                        |
 | -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
-| Sign-in and shell          | Owner/staff login, session refresh/logout, API-enforced staff permission grants, responsive permission-filtered navigation, token-based password reset              | Password reset email requires Resend configuration; additional lifecycle audit coverage remains                                                 |
+| Sign-in and shell          | Owner/staff login, session refresh/logout, API-enforced staff permission grants, responsive permission-filtered navigation, token-based password reset              | Password reset email requires SMTP email settings; additional lifecycle audit coverage remains                                                 |
 | Dashboard                  | Live enrollment/coach/program/batch totals, academy-local sessions and attendance, recent attendance, quick actions                                                 | No finance or inquiry metrics, trend reports, or configurable widgets; deeper admin workflows remain incomplete                                 |
 | Students and guardians     | Registration; paged search and status filters; edit student/guardian contact; enrollment end/re-enrollment; invite state, issue/reissue and revoke                  | Shared guardian/child linking, emergency details/documents, student-status audit history, bulk workflows, and broader admission pipeline remain |
 | Programs and batches       | Create/list and edit/activate/archive disciplines, programs and batches; active roster counts and capacity validation                                               | Batch coach detail/assignment context, schedule linkage, and batch-specific operational review remain                                           |
@@ -72,7 +72,7 @@ The blueprint lists 12 admin areas. The repository does **not** yet implement al
 
 | Blueprint module                     | Current state                                                                                                                                                                                |
 | ------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Authentication and user management   | Owner/staff sign-in, owner-managed staff grants, deactivation/session revocation, and one-use expiring password reset tokens exist; reset email delivery uses optional Resend configuration. |
+| Authentication and user management   | Owner/staff sign-in, owner-managed staff grants, deactivation/session revocation, and one-use expiring password reset tokens exist; reset email delivery uses the optional SMTP email settings. |
 | Academy dashboard                    | Live operational first pass exists; finance and inquiry-pipeline metrics, activity feed, and trends are not displayed yet.                                                                   |
 | Admissions and student management    | Inquiry intake, source tracking, contact history, follow-up scheduling and conversion exist; full student/guardian/enrollment lifecycle remains partial.                                     |
 | Sports, programs, batches, schedules | Recurring schedule editing/deactivation, academy-timezone occurrence generation, and guarded reschedule/cancel exist; calendar view remains.                                                 |
@@ -129,7 +129,7 @@ Use those journeys and information hierarchy as product evidence. Do not copy it
 
 **Built:** coach list, contact/specialization editing, active/inactive lifecycle, assigned batch view, and session revocation when a coach is deactivated.
 
-**Remaining:** unassigning a coach and useful coach detail/history. Account recovery is implemented with configured Resend delivery. Coach compensation is deferred until the owner defines it.
+**Remaining:** unassigning a coach and useful coach detail/history. Account recovery is implemented and sends its email over the configured SMTP account. Coach compensation is deferred until the owner defines it.
 
 **Acceptance:** Deactivation prevents new coach actions without erasing historical session/attendance attribution; access changes revoke existing sessions.
 

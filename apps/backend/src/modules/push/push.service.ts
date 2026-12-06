@@ -18,16 +18,9 @@ import {
   staffAttendanceMessage,
   testMessage,
 } from "./notification-messages.js";
+import { DomainError } from "../../errors.js";
 
-export class PushError extends Error {
-  constructor(
-    readonly status: number,
-    readonly code: string,
-    message: string,
-  ) {
-    super(message);
-  }
-}
+export class PushError extends DomainError {}
 
 /** How far ahead a coach is reminded about a class. */
 export const COACH_REMINDER_WINDOW_MINUTES = 30;

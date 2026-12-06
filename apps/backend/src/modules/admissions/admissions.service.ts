@@ -5,17 +5,9 @@ import type {
   PublicInquiryRequest,
 } from "@sportdesk/contracts";
 import type { AdmissionsRepository } from "../../db/admissions.repository.js";
+import { DomainError } from "../../errors.js";
 
-export class AdmissionsError extends Error {
-  constructor(
-    readonly status: number,
-    readonly code: string,
-    message: string,
-  ) {
-    super(message);
-    this.name = "AdmissionsError";
-  }
-}
+export class AdmissionsError extends DomainError {}
 
 function mapInquiry<
   T extends {

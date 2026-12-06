@@ -10,12 +10,14 @@ import { createFinanceRepository } from "./db/finance.repository.js";
 import { createAnnouncementsRepository } from "./db/announcements.repository.js";
 import { createAdmissionsRepository } from "./db/admissions.repository.js";
 import { createUsersRepository } from "./db/users.repository.js";
+import { createPasswordResetRepository } from "./db/password-reset.repository.js";
 import { createPushRepository } from "./db/push.repository.js";
 import { createProgressRepository } from "./db/progress.repository.js";
 import { createDatabase } from "./db/client.js";
 import { sql } from "drizzle-orm";
 import { passwordHasher } from "./modules/auth/password.js";
 import { createAuthService } from "./modules/auth/auth.service.js";
+import { createPasswordResetService } from "./modules/auth/password-reset.service.js";
 import { createAcademyService } from "./modules/academy/academy.service.js";
 import { createOperationsService } from "./modules/operations/operations.service.js";
 import {
@@ -82,16 +84,24 @@ const parents = createParentsService(parentRepository, {
     ? { sendInviteEmail: (invite: GuardianInviteEmail) => mailer.send(guardianInviteEmail(invite)) }
     : {}),
 });
-const userManagement = createUsersService(usersRepository, passwordHasher, {
-  webOrigin: env.WEB_ORIGIN,
-  ...(mailer
-    ? {
-        sendPasswordResetEmail: (input: { email: string; resetUrl: string }) =>
-          mailer.send(passwordResetEmail(input)),
-      }
-    : {}),
-  ...(sendWelcomeEmail ? { sendWelcomeEmail } : {}),
-});
+const userManagement = createUsersService(
+  usersRepository,
+  passwordHasher,
+  sendWelcomeEmail ? { sendWelcomeEmail } : {},
+);
+const passwordReset = createPasswordResetService(
+  createPasswordResetRepository(database.db),
+  passwordHasher,
+  {
+    webOrigin: env.WEB_ORIGIN,
+    ...(mailer
+      ? {
+          sendPasswordResetEmail: (input: { email: string; resetUrl: string }) =>
+            mailer.send(passwordResetEmail(input)),
+        }
+      : {}),
+  },
+);
 const push = createPushService(
   pushRepository,
   env.WEB_PUSH_VAPID_PUBLIC_KEY && env.WEB_PUSH_VAPID_PRIVATE_KEY && env.WEB_PUSH_SUBJECT
@@ -113,6 +123,7 @@ try {
 
 const app = createApp({
   auth,
+  passwordReset,
   academy,
   operations,
   parents,

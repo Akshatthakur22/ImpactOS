@@ -4,6 +4,8 @@ import "@/styles/globals.css";
 import { AuthProvider } from "@/providers/auth-provider";
 import { ServiceWorkerRegistration } from "@/features/pwa/service-worker-registration";
 import { launchImages } from "@/lib/launch-images";
+import { LAUNCH_INTRO_SCRIPT } from "@/lib/launch-state";
+import { LaunchIntro } from "@/components/brand/launch-intro";
 
 /**
  * DM Sans, the brand typeface (SIL Open Font License, see src/fonts/DM-Sans-OFL.txt). Served from
@@ -41,8 +43,11 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="en" className={dmSans.variable} data-scroll-behavior="smooth">
+    // suppressHydrationWarning: the intro script may set data-launch on <html> before React loads.
+    <html lang="en" className={dmSans.variable} data-scroll-behavior="smooth" suppressHydrationWarning>
       <body>
+        <script dangerouslySetInnerHTML={{ __html: LAUNCH_INTRO_SCRIPT }} />
+        <LaunchIntro />
         <AuthProvider>{children}</AuthProvider>
         <ServiceWorkerRegistration />
       </body>

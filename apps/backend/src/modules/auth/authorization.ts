@@ -11,14 +11,6 @@ export async function authenticatedUser(request: Request, auth: SportDeskAuthSer
   return user;
 }
 
-export async function requireOwner(request: Request, auth: SportDeskAuthService) {
-  const user = await authenticatedUser(request, auth);
-  if (user.role !== "owner") {
-    throw new AuthError(403, "FORBIDDEN", "Owner access is required for this operation.");
-  }
-  return user;
-}
-
 export async function requirePermission(
   request: Request,
   auth: SportDeskAuthService,
@@ -48,14 +40,3 @@ export async function requireAnyPermission(
   return user;
 }
 
-export async function requireRole(
-  request: Request,
-  auth: SportDeskAuthService,
-  role: "coach" | "parent",
-) {
-  const user = await authenticatedUser(request, auth);
-  if (user.role !== role) {
-    throw new AuthError(403, "FORBIDDEN", `${role === "coach" ? "Coach" : "Parent"} access is required.`);
-  }
-  return user;
-}

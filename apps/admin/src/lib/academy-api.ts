@@ -3,7 +3,6 @@ import {
   AcademyCatalogSchema,
   ApiErrorSchema,
   CreateBatchRequestSchema,
-  CreateDisciplineRequestSchema,
   CreateProgramRequestSchema,
   CreateStudentRequestSchema,
   CreatedRecordSchema,
@@ -13,15 +12,12 @@ import {
   StudentSchema,
   UpdateEnrollmentStatusRequestSchema,
   UpdateBatchRequestSchema,
-  UpdateDisciplineRequestSchema,
-  UpdateProgramRequestSchema,
   UpdateStudentGuardianRequestSchema,
   UpdateStudentRequestSchema,
   UpdatedRecordSchema,
   type AcademyCatalog,
   type AddStudentGuardianRequest,
   type CreateBatchRequest,
-  type CreateDisciplineRequest,
   type CreateProgramRequest,
   type CreateStudentRequest,
   type StudentDirectoryQuery,
@@ -29,8 +25,6 @@ import {
   type Student,
   type UpdateEnrollmentStatusRequest,
   type UpdateBatchRequest,
-  type UpdateDisciplineRequest,
-  type UpdateProgramRequest,
   type UpdateStudentGuardianRequest,
   type UpdateStudentRequest,
 } from "@sportdesk/contracts";
@@ -122,15 +116,6 @@ export async function getStudent(
   );
 }
 
-export async function createDiscipline(
-  accessToken: string,
-  refresh: RefreshSession,
-  input: CreateDisciplineRequest,
-) {
-  const value = CreateDisciplineRequestSchema.parse(input);
-  return requestData("/disciplines", CreatedRecordSchema, accessToken, refresh, jsonBody(value));
-}
-
 export async function createProgram(
   accessToken: string,
   refresh: RefreshSession,
@@ -147,32 +132,6 @@ export async function createBatch(
 ) {
   const value = CreateBatchRequestSchema.parse(input);
   return requestData("/batches", CreatedRecordSchema, accessToken, refresh, jsonBody(value));
-}
-
-export async function updateDiscipline(
-  accessToken: string,
-  refresh: RefreshSession,
-  disciplineId: string,
-  input: UpdateDisciplineRequest,
-) {
-  const value = UpdateDisciplineRequestSchema.parse(input);
-  return requestData(`/disciplines/${disciplineId}`, UpdatedRecordSchema, accessToken, refresh, {
-    method: "PATCH",
-    body: JSON.stringify(value),
-  });
-}
-
-export async function updateProgram(
-  accessToken: string,
-  refresh: RefreshSession,
-  programId: string,
-  input: UpdateProgramRequest,
-) {
-  const value = UpdateProgramRequestSchema.parse(input);
-  return requestData(`/programs/${programId}`, UpdatedRecordSchema, accessToken, refresh, {
-    method: "PATCH",
-    body: JSON.stringify(value),
-  });
 }
 
 export async function updateBatch(

@@ -501,4 +501,102 @@ describe("Phase 1 operations API", () => {
       .send({ from: "2026-10-29", to: "2026-11-05" });
     expect(suppressed.body.data.createdCount).toBe(1);
   });
+
+  it("finishes a class with no enrolled students, but only after the coach has checked in", async () => {
+    const emptyBatchId = "b221f5c1-e5e8-4c17-9df1-271cad62b265";
+    await client.query(
+      "INSERT INTO batches (id, academy_id, program_id, name, created_by) VALUES ($1, $2, $3, $4, $5)",
+      [emptyBatchId, academyId, programId, "Evening group", ownerId],
+    );
+    const coaches = await request(app).get("/api/v1/coaches").set("Authorization", "Bearer owner-token");
+    const coachProfileId = coaches.body.data.coaches.find(
+      (candidate: { userId: string }) => candidate.userId === coach?.id,
+    )?.id;
+    expect(coachProfileId).toBeDefined();
+    const assignment = await request(app)
+      .post(`/api/v1/batches/${emptyBatchId}/coaches`)
+      .set("Authorization", "Bearer owner-token")
+      .send({ coachId: coachProfileId });
+    expect(assignment.status).toBe(201);
+    const branches = await request(app).get("/api/v1/branches").set("Authorization", "Bearer owner-token");
+    const schedule = await request(app)
+      .post("/api/v1/schedules")
+      .set("Authorization", "Bearer owner-token")
+      .send({
+        batchId: emptyBatchId,
+        branchId: branches.body.data.branches[0].id,
+        dayOfWeek: 1,
+        startTime: "17:00",
+        endTime: "18:00",
+      });
+    expect(schedule.status).toBe(201);
+    const session = await request(app)
+      .post(`/api/v1/schedules/${schedule.body.data.id}/sessions`)
+      .set("Authorization", "Bearer owner-token")
+      .send({ startsAt: "2026-12-14T11:30:00.000Z", endsAt: "2026-12-14T12:30:00.000Z" });
+    expect(session.status).toBe(201);
+    const sessionUrl = `/api/v1/coach/sessions/${session.body.data.id}`;
+
+    operationNow = new Date("2026-12-14T11:40:00.000Z");
+    const roster = await request(app).get(`${sessionUrl}/roster`).set("Authorization", "Bearer coach-token");
+    expect(roster.body.data.students).toEqual([]);
+
+    const withoutCheckIn = await request(app)
+      .post(`${sessionUrl}/complete`)
+      .set("Authorization", "Bearer coach-token");
+    expect(withoutCheckIn.status).toBe(409);
+    expect(withoutCheckIn.body.error.code).toBe("COACH_NOT_CHECKED_IN");
+
+    const checkIn = await request(app)
+      .post(`${sessionUrl}/check-in`)
+      .set("Authorization", "Bearer coach-token")
+      .send({ latitude: 28.6139, longitude: 77.209, accuracyMeters: 8 });
+    expect(checkIn.status).toBe(200);
+
+    const completed = await request(app)
+      .post(`${sessionUrl}/complete`)
+      .set("Authorization", "Bearer coach-token");
+    expect(completed.status).toBe(200);
+    expect(completed.body.data.status).toBe("completed");
+
+    const presence = await client.query<{ checked_out_at: Date | null }>(
+      "SELECT checked_out_at FROM coach_session_presence WHERE session_id = $1",
+      [session.body.data.id],
+    );
+    expect(presence.rows[0]?.checked_out_at).not.toBeNull();
+
+    // Moving the schedule to another branch changes future classes, not where this one was held.
+    const north = await request(app)
+      .post("/api/v1/branches")
+      .set("Authorization", "Bearer owner-token")
+      .send({ name: "North branch", address: "North road" });
+    expect(north.status).toBe(201);
+    const moved = await request(app)
+      .patch(`/api/v1/schedules/${schedule.body.data.id}`)
+      .set("Authorization", "Bearer owner-token")
+      .send({ branchId: north.body.data.id });
+    expect(moved.status).toBe(200);
+    const sessions = await request(app)
+      .get("/api/v1/sessions")
+      .query({ from: "2026-12-14T00:00:00.000Z", to: "2026-12-15T00:00:00.000Z" })
+      .set("Authorization", "Bearer owner-token");
+    expect(sessions.status).toBe(200);
+    const held = sessions.body.data.sessions.find(
+      (item: { id: string }) => item.id === session.body.data.id,
+    );
+    expect(held?.branchName).toBe("Main branch");
+  });
+
+  it("answers a malformed class id with a validation error, not a server error", async () => {
+    const roster = await request(app)
+      .get("/api/v1/coach/sessions/not-a-class/roster")
+      .set("Authorization", "Bearer coach-token");
+    expect(roster.status).toBe(400);
+    expect(roster.body.error.code).toBe("VALIDATION_ERROR");
+    const fromSchedule = await request(app)
+      .post("/api/v1/schedules/not-a-schedule/sessions")
+      .set("Authorization", "Bearer owner-token")
+      .send({ startsAt: "2026-12-21T11:30:00.000Z", endsAt: "2026-12-21T12:30:00.000Z" });
+    expect(fromSchedule.status).toBe(400);
+  });
 });

@@ -1,6 +1,6 @@
 # Core business logic — end-to-end reference
 
-This document describes the behavior implemented in the repository as inspected on 4 December 2026. It is a code-derived reference, not a product promise: where behavior is partial or unaccepted, that is called out explicitly. The backend and database constraints are authoritative; a hidden button or a client-side check does not grant or remove access.
+This document describes the behavior implemented in the repository as inspected on 4 December 2026 and updated on 6 December 2026. It is a code-derived reference, not a product promise: where behavior is partial or unaccepted, that is called out explicitly. The backend and database constraints are authoritative; a hidden button or a client-side check does not grant or remove access.
 
 ## 1. Product scope at a glance
 
@@ -17,7 +17,7 @@ There are **16 business capability areas** below: identity/access; academy setti
 | Owner | Full academy administration, configuration, finance, reports, access management | Owner-only operations or all relevant staff permissions |
 | Staff | Delegated administration | Each administrative API checks the required academy permission; permissions are owner-managed |
 | Coach | Assigned class execution and student progress | Own profile/sessions/roster, only while active and assigned to the batch/session |
-| Parent/guardian | Linked-child information, consent, notices | Reads are limited to authenticated guardian-to-student links; progress is further limited to entries shared with parents |
+| Parent/guardian | Linked-child information, consent, notices | Reads are limited to authenticated guardian-to-student links; progress is further limited to entries shared with parents. Attendance and progress also need the guardian's consent; the class timetable and fee statement stay visible after consent is withdrawn |
 | Public inquiry submitter | Submit an academy inquiry | Only the public inquiry intake endpoint; does not create a student or account |
 
 Every protected request reloads the active user/session from the backend. The academy ID comes from that authenticated identity, not a client-supplied academy selector. Database composite foreign keys also constrain related records to one academy. Permissions govern routes; parent and coach routes apply relationship-level checks.
@@ -48,7 +48,7 @@ An administrator creates recurring batch schedules using local academy time and 
 
 ### 3.5 Run a class and record attendance
 
-The coach app lists the coach's own sessions, roster, and class actions. With configured branch geofence, check-in validates the reported location. Check-in opens **15 minutes before** scheduled start; check-out is allowed after scheduled start and requires a prior check-in. Session completion requires checkout and an attendance status for each currently enrolled student. Attendance statuses are `present`, `absent`, `late`, and `excused`; only active students enrolled in that batch can be marked.
+The coach app lists the coach's own sessions, roster, and class actions. With configured branch geofence, check-in validates the reported location. Check-in opens **15 minutes before** scheduled start; check-out is allowed after scheduled start and requires a prior check-in. Completing a class requires the coach's check-in and an attendance status for each currently enrolled student (a class with no enrolled students can be completed); completing also checks the coach out if they had not. Check-in, attendance saves and completion lock the class, so they cannot interleave. Each class keeps the branch and venue its schedule had when the class was created, so moving a schedule to another branch changes only classes created afterwards. Attendance statuses are `present`, `absent`, `late`, and `excused`; only active students enrolled in that batch can be marked.
 
 Coach attendance saves made without a connection are queued on the device (IndexedDB) and synced when it reconnects; saves the server rejects wait for the coach to retry or discard them. The server remains authoritative when queued updates sync. Owners/staff review attendance by session and can filter by date, batch, coach, and status. Corrections require authorization and a reason; the change and correction-history record (old/new status, actor, reason, time) are committed together. Coaches cannot edit a completed session. Cancelled sessions are excluded from attendance rates. When a coach completes a class, owners/staff and the linked parents who turned on notifications get a browser notification; this requires VAPID keys on the API.
 
@@ -74,7 +74,7 @@ The dashboard reports live academy-scoped counts and today's sessions/attendance
 
 | # | Capability | Implemented behavior | Known boundary |
 | --- | --- | --- | --- |
-| 1 | Identity and sessions | Login, `/me`, refresh rotation, logout, password change/reset; HttpOnly cookie refresh for every role | Reset email requires Resend; login rate limiting is in-process |
+| 1 | Identity and sessions | Login, `/me`, refresh rotation, logout, password change/reset; the refresh token lives only in an HttpOnly cookie (web app only) | Reset email requires SMTP settings; login rate limiting is in-process |
 | 2 | Staff access | Owner creates/deactivates staff and grants enumerated permissions | No general policy editor beyond the permission list |
 | 3 | Academy settings | Name/timezone editing; currency/slug read-only | Single configured academy; no self-service academy signup |
 | 4 | Branches | Branch CRUD/active state and geofence configuration | Physical geofence acceptance required |
@@ -126,7 +126,8 @@ Code presence alone does not establish pilot readiness. The repository documenta
 
 ## 9. Source map
 
-- Business rules and endpoints: `apps/backend/src/modules/*` and `apps/backend/src/db/*repository.ts`
+- Business rules and endpoints: `apps/backend/src/modules/*` and `apps/backend/src/db/*repository.ts`. Operations is split by area: `modules/operations/*.routes.ts` (branches, coaches, schedules, attendance, coach classes) and `db/operations/*.ts`. Password reset is in `modules/auth`.
+- API errors: every module's error extends `DomainError` (`apps/backend/src/errors.ts`) and is answered as `{ error: { code, message, requestId } }`
 - Table constraints and relations: `apps/backend/src/db/schema.ts` and `apps/backend/drizzle/*.sql`
 - API input/output contracts: `packages/contracts/src/index.ts`
 - Administrator workflows: `apps/admin/src/features/`

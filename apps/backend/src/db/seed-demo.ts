@@ -231,6 +231,7 @@ async function seed() {
         .select({
           id: batchSchedules.id,
           batchId: batchSchedules.batchId,
+          branchId: batchSchedules.branchId,
           dayOfWeek: batchSchedules.dayOfWeek,
           startTime: batchSchedules.startTime,
           endTime: batchSchedules.endTime,
@@ -265,6 +266,7 @@ async function seed() {
             academyId: demoAcademyId,
             batchId: schedule.batchId,
             scheduleId: schedule.id,
+            branchId: schedule.branchId,
             startsAt,
             endsAt,
             venue: schedule.venue,
