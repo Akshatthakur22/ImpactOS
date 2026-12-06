@@ -145,13 +145,15 @@ export function createPushRepository(db: Database) {
         );
       return [...staff, ...parents];
     },
+    /** Parents and coaches who can see the announcement, matching their notice lists. */
     async listAnnouncementRecipients(academyId: string, announcementId: string) {
-      return db
-        .select({
-          ...recipientColumns,
-          title: academyAnnouncements.title,
-          body: academyAnnouncements.body,
-        })
+      const announcementColumns = {
+        ...recipientColumns,
+        title: academyAnnouncements.title,
+        body: academyAnnouncements.body,
+      };
+      const parents = await db
+        .select(announcementColumns)
         .from(academyAnnouncements)
         .innerJoin(
           users,
@@ -175,6 +177,40 @@ export function createPushRepository(db: Database) {
             ),
           ),
         );
+      const coaches = await db
+        .select(announcementColumns)
+        .from(academyAnnouncements)
+        .innerJoin(
+          users,
+          and(eq(users.academyId, academyAnnouncements.academyId), eq(users.role, "coach")),
+        )
+        .innerJoin(
+          coachProfiles,
+          and(eq(coachProfiles.userId, users.id), eq(coachProfiles.academyId, users.academyId)),
+        )
+        .innerJoin(webPushSubscriptions, activeSubscriptionOwner)
+        .leftJoin(notificationPreferences, preferencesOfOwner)
+        .where(
+          and(
+            wants("notices"),
+            eq(academyAnnouncements.id, announcementId),
+            eq(academyAnnouncements.academyId, academyId),
+            inArray(academyAnnouncements.audience, ["everyone", "coaches"]),
+            or(
+              sql`${academyAnnouncements.batchId} is null`,
+              sql`exists (select 1 from batch_coaches bc where bc.coach_id = ${coachProfiles.id} and bc.academy_id = ${academyAnnouncements.academyId} and bc.batch_id = ${academyAnnouncements.batchId})`,
+            ),
+          ),
+        );
+      return [...parents, ...coaches];
+    },
+    /** The person's own active devices, for a test notification. */
+    async listUserRecipients(academyId: string, userId: string): Promise<PushRecipient[]> {
+      return db
+        .select(recipientColumns)
+        .from(webPushSubscriptions)
+        .innerJoin(users, activeSubscriptionOwner)
+        .where(and(eq(webPushSubscriptions.academyId, academyId), eq(webPushSubscriptions.userId, userId)));
     },
     async listStudentParentRecipients(academyId: string, studentId: string) {
       return db

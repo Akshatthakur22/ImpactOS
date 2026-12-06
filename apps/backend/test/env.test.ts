@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { loadEnv } from "../src/config/env.js";
+import { loadEnv, smtpSettings } from "../src/config/env.js";
 
 describe("environment configuration", () => {
   it("rejects missing database URLs and weak access secrets without displaying their values", () => {
@@ -29,15 +29,52 @@ describe("environment configuration", () => {
     const parsed = loadEnv({
       DATABASE_URL: "postgresql://localhost/sportdesk",
       JWT_ACCESS_SECRET: "a-test-secret-with-more-than-thirty-two-characters",
-      RESEND_API_KEY: "",
+      SMTP_HOST: "",
+      SMTP_USER: "",
+      SMTP_PASSWORD: "",
+      SMTP_SECURE: "",
       EMAIL_FROM: "",
       PUBLIC_ADMISSIONS_ACADEMY_ID: "",
       PUBLIC_ADMISSIONS_WEB_ORIGIN: "",
     } as NodeJS.ProcessEnv);
-    expect(parsed.RESEND_API_KEY).toBeUndefined();
+    expect(parsed.SMTP_HOST).toBeUndefined();
+    expect(smtpSettings(parsed)).toBeNull();
     expect(parsed.EMAIL_FROM).toBeUndefined();
     expect(parsed.PUBLIC_ADMISSIONS_ACADEMY_ID).toBeUndefined();
     expect(parsed.PUBLIC_ADMISSIONS_WEB_ORIGIN).toBeUndefined();
+  });
+
+  it("turns email on only when the SMTP settings and sender are all present", () => {
+    const base = {
+      DATABASE_URL: "postgresql://localhost/sportdesk",
+      JWT_ACCESS_SECRET: "a-test-secret-with-more-than-thirty-two-characters",
+      SMTP_HOST: "smtp.academy.example",
+      SMTP_USER: "no-reply@academy.example",
+      SMTP_PASSWORD: "app-password",
+    };
+    const named = loadEnv({
+      ...base,
+      EMAIL_FROM: "Impact Fit Academy <no-reply@academy.example>",
+    } as NodeJS.ProcessEnv);
+    expect(smtpSettings(named)).toEqual({
+      host: "smtp.academy.example",
+      port: 587,
+      secure: false,
+      user: "no-reply@academy.example",
+      password: "app-password",
+      from: "Impact Fit Academy <no-reply@academy.example>",
+    });
+    const tls = loadEnv({
+      ...base,
+      SMTP_PORT: "465",
+      EMAIL_FROM: "no-reply@academy.example",
+    } as NodeJS.ProcessEnv);
+    expect(smtpSettings(tls)).toMatchObject({ port: 465, secure: true });
+
+    expect(() => loadEnv({ ...base, EMAIL_FROM: "not an address" } as NodeJS.ProcessEnv)).toThrow("EMAIL_FROM");
+    expect(() => loadEnv({ ...base } as NodeJS.ProcessEnv)).toThrow(
+      "Set SMTP_HOST, SMTP_USER, SMTP_PASSWORD, and EMAIL_FROM together",
+    );
   });
 
   it("turns web push on only when all three VAPID settings are present", () => {

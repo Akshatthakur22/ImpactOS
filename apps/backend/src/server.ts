@@ -1,6 +1,6 @@
 import { randomBytes } from "node:crypto";
 import { createApp } from "./app.js";
-import { loadEnv } from "./config/env.js";
+import { loadEnv, smtpSettings } from "./config/env.js";
 import { createAuthRepository } from "./db/auth.repository.js";
 import { createAcademyRepository } from "./db/academy.repository.js";
 import { createOperationsRepository } from "./db/operations.repository.js";
@@ -18,7 +18,17 @@ import { passwordHasher } from "./modules/auth/password.js";
 import { createAuthService } from "./modules/auth/auth.service.js";
 import { createAcademyService } from "./modules/academy/academy.service.js";
 import { createOperationsService } from "./modules/operations/operations.service.js";
-import { createParentsService } from "./modules/parents/parents.service.js";
+import {
+  createParentsService,
+  type GuardianInviteEmail,
+} from "./modules/parents/parents.service.js";
+import { createSmtpMailer } from "./modules/email/smtp-mailer.js";
+import {
+  accountWelcomeEmail,
+  guardianInviteEmail,
+  passwordResetEmail,
+  type AccountWelcomeEmail,
+} from "./modules/email/templates.js";
 import { createDashboardService } from "./modules/dashboard/dashboard.service.js";
 import { createFinanceService } from "./modules/finance/finance.service.js";
 import { createAnnouncementsService } from "./modules/announcements/announcements.service.js";
@@ -51,40 +61,36 @@ const auth = createAuthService({
   sessionTtlDays: env.SESSION_TTL_DAYS,
 });
 const academy = createAcademyService(academyRepository);
-const operations = createOperationsService(operationsRepository);
-const parents = createParentsService(parentRepository);
+
 const dashboard = createDashboardService(dashboardRepository);
 const finance = createFinanceService(financeRepository);
 const announcements = createAnnouncementsService(announcementsRepository);
 const admissions = createAdmissionsService(admissionsRepository);
+const smtp = smtpSettings(env);
+const mailer = smtp ? createSmtpMailer(smtp) : null;
+const sendWelcomeEmail = mailer
+  ? (input: AccountWelcomeEmail) =>
+      mailer.send(accountWelcomeEmail({ ...input, signInUrl: `${env.WEB_ORIGIN}/login` }))
+  : undefined;
+const operations = createOperationsService(
+  operationsRepository,
+  sendWelcomeEmail ? { sendWelcomeEmail } : {},
+);
+const parents = createParentsService(parentRepository, {
+  webOrigin: env.WEB_ORIGIN,
+  ...(mailer
+    ? { sendInviteEmail: (invite: GuardianInviteEmail) => mailer.send(guardianInviteEmail(invite)) }
+    : {}),
+});
 const userManagement = createUsersService(usersRepository, passwordHasher, {
   webOrigin: env.WEB_ORIGIN,
-  ...(env.RESEND_API_KEY && env.EMAIL_FROM
+  ...(mailer
     ? {
-        sendPasswordResetEmail: async ({
-          email,
-          resetUrl,
-        }: {
-          email: string;
-          resetUrl: string;
-        }) => {
-          const result = await fetch("https://api.resend.com/emails", {
-            method: "POST",
-            headers: {
-              Authorization: `Bearer ${env.RESEND_API_KEY}`,
-              "Content-Type": "application/json",
-            },
-            body: JSON.stringify({
-              from: env.EMAIL_FROM,
-              to: [email],
-              subject: "Reset your Impact Academy password",
-              html: `<p>Use this link to reset your password. It expires in 30 minutes.</p><p><a href="${resetUrl}">Reset password</a></p><p>If you did not request this, ignore this email.</p>`,
-            }),
-          });
-          if (!result.ok) throw new Error("Password reset email delivery failed.");
-        },
+        sendPasswordResetEmail: (input: { email: string; resetUrl: string }) =>
+          mailer.send(passwordResetEmail(input)),
       }
     : {}),
+  ...(sendWelcomeEmail ? { sendWelcomeEmail } : {}),
 });
 const push = createPushService(
   pushRepository,
@@ -134,6 +140,21 @@ const app = createApp({
 
 const server = app.listen(env.PORT, () => {
   console.log(`SportDesk API listening on port ${env.PORT}.`);
+  // One line that answers "is email / push turned on?" from `docker compose logs api`.
+  console.log(
+    JSON.stringify({
+      event: "features",
+      email: smtp ? `on (${smtp.host}:${smtp.port})` : "off (set SMTP_HOST, SMTP_USER, SMTP_PASSWORD, EMAIL_FROM)",
+      webPush: push.config().enabled ? "on" : "off (set the three WEB_PUSH_* values)",
+      coachReminders: push.config().enabled && env.COACH_REMINDER_INTERVAL_MINUTES > 0 ? "on" : "off",
+    }),
+  );
+  // Sign in to the mail server once at startup so a wrong password shows up in the logs now,
+  // not the first time a parent asks for a password reset.
+  void mailer?.check().then((problem) => {
+    if (problem) console.warn(JSON.stringify({ event: "email_check_failed", hint: problem }));
+    else console.log(JSON.stringify({ event: "email_check_passed" }));
+  });
 });
 
 let reminderSweep: Promise<unknown> | null = null;

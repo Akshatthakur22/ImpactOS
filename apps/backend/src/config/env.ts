@@ -18,8 +18,23 @@ const EnvironmentSchema = z.object({
   TRUST_PROXY_HOPS: z.coerce.number().int().min(0).max(10).default(0),
   SESSION_TTL_DAYS: z.coerce.number().int().min(1).max(90).default(30),
   ACCESS_TOKEN_TTL_MINUTES: z.coerce.number().int().min(5).max(60).default(15),
-  RESEND_API_KEY: optional(z.string().min(1)),
-  EMAIL_FROM: optional(z.string().email()),
+  // Outgoing email through the academy's own mail server. Leave SMTP_HOST blank to turn email off.
+  SMTP_HOST: optional(z.string().trim().min(1)),
+  /** 587 (STARTTLS, the default) or 465 (TLS). */
+  SMTP_PORT: z.coerce.number().int().min(1).max(65_535).default(587),
+  /** Defaults to true on port 465 and false (STARTTLS, still encrypted) otherwise. */
+  SMTP_SECURE: optional(z.enum(["true", "false"]).transform((value) => value === "true")),
+  SMTP_USER: optional(z.string().trim().min(1)),
+  SMTP_PASSWORD: optional(z.string().min(1)),
+  /** Sender: `no-reply@yourdomain` or `Academy Name <no-reply@yourdomain>`. Usually the SMTP_USER mailbox. */
+  EMAIL_FROM: optional(
+    z
+      .string()
+      .trim()
+      .regex(/^(?:[^<>@\r\n]+<[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+>|[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+)$/, {
+        message: "Use an address like no-reply@yourdomain or Academy Name <no-reply@yourdomain>.",
+      }),
+  ),
   PUBLIC_ADMISSIONS_ACADEMY_ID: optional(z.string().uuid()),
   PUBLIC_ADMISSIONS_WEB_ORIGIN: optional(z.string().url()),
   // Web push (VAPID). Generate a pair with `pnpm --filter @sportdesk/backend push:vapid-keys`.
@@ -36,6 +51,15 @@ const EnvironmentSchema = z.object({
   /** Minutes between coach class-reminder sweeps; 0 disables them. */
   COACH_REMINDER_INTERVAL_MINUTES: z.coerce.number().int().min(0).max(60).default(5),
 }).superRefine((value, context) => {
+  const email = [value.SMTP_HOST, value.SMTP_USER, value.SMTP_PASSWORD, value.EMAIL_FROM];
+  const emailSet = email.filter(Boolean).length;
+  if (emailSet !== 0 && emailSet !== email.length) {
+    context.addIssue({
+      code: z.ZodIssueCode.custom,
+      path: ["SMTP_HOST"],
+      message: "Set SMTP_HOST, SMTP_USER, SMTP_PASSWORD, and EMAIL_FROM together, or leave all four blank.",
+    });
+  }
   const set = [
     value.WEB_PUSH_VAPID_PUBLIC_KEY,
     value.WEB_PUSH_VAPID_PRIVATE_KEY,
@@ -61,4 +85,17 @@ export function loadEnv(source: NodeJS.ProcessEnv = process.env): AppEnv {
     throw new Error(`Invalid environment configuration: ${details}`);
   }
   return parsed.data;
+}
+
+/** SMTP settings when email is turned on, otherwise null. */
+export function smtpSettings(env: AppEnv) {
+  if (!env.SMTP_HOST || !env.SMTP_USER || !env.SMTP_PASSWORD || !env.EMAIL_FROM) return null;
+  return {
+    host: env.SMTP_HOST,
+    port: env.SMTP_PORT,
+    secure: env.SMTP_SECURE ?? env.SMTP_PORT === 465,
+    user: env.SMTP_USER,
+    password: env.SMTP_PASSWORD,
+    from: env.EMAIL_FROM,
+  };
 }

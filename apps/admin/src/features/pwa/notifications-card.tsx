@@ -11,6 +11,8 @@ import {
   PushSetupError,
   pushAvailability,
   readPushEnabled,
+  sendTestPush,
+  TEST_PUSH_DELAY_SECONDS,
   type PushAvailability,
 } from "./push-notifications";
 
@@ -43,6 +45,7 @@ export function NotificationsCard({
   const [message, setMessage] = useState<{ tone: "error" | "success"; text: string } | null>(null);
   const [preferences, setPreferences] = useState<NotificationPreferences | null>(null);
   const [savingType, setSavingType] = useState<string | null>(null);
+  const [testing, setTesting] = useState(false);
   const showTypes = types.length > 1;
 
   useEffect(() => {
@@ -130,6 +133,37 @@ export function NotificationsCard({
     }
   }
 
+  async function test() {
+    setTesting(true);
+    setMessage({
+      tone: "success",
+      text: `A test notification is coming in ${TEST_PUSH_DELAY_SECONDS} seconds. Close the app or lock your phone now to check it arrives in the background.`,
+    });
+    try {
+      const result = await sendTestPush(request);
+      if (result.accepted > 0) {
+        setMessage({
+          tone: "success",
+          text: "Test sent. If nothing appeared, check that notifications for this app are allowed in your phone settings and that Focus or Do Not Disturb is off.",
+        });
+      } else if (result.targeted === 0) {
+        setMessage({
+          tone: "error",
+          text: "This device isn’t registered for notifications any more. Turn notifications off and on again.",
+        });
+      } else {
+        setMessage({
+          tone: "error",
+          text: "The notification service didn’t accept the test. Turn notifications off and on again; if it still fails, ask your academy administrator to check the notification setup.",
+        });
+      }
+    } catch (caught) {
+      setMessage({ tone: "error", text: errorText(caught, "Could not send a test notification. Try again.") });
+    } finally {
+      setTesting(false);
+    }
+  }
+
   const canToggle = availability === "available";
 
   return (
@@ -197,6 +231,19 @@ export function NotificationsCard({
             ))}
           </div>
         </fieldset>
+      ) : null}
+      {enabled ? (
+        <div className="mt-3 border-t border-line pt-3">
+          <button
+            type="button"
+            onClick={() => void test()}
+            disabled={testing || busy}
+            className="inline-flex min-h-11 items-center gap-2 rounded-[10px] px-1 text-sm font-semibold text-accent hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:opacity-50"
+          >
+            <Icon name="bell" size={16} />
+            {testing ? "Sending test…" : "Send a test notification"}
+          </button>
+        </div>
       ) : null}
       {message ? (
         <p

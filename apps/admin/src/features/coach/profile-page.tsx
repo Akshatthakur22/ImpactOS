@@ -73,7 +73,11 @@ export default function CoachProfilePage() {
       <div className="mt-3 space-y-3">
         <NotificationsCard
           request={request}
-          description="Get a reminder 30 minutes before each of your classes starts."
+          description="Get a reminder 30 minutes before each of your classes starts, and hear about academy notices for coaches."
+          types={[
+            { key: "classReminders", label: "Class reminders" },
+            { key: "notices", label: "Academy notices" },
+          ]}
         />
         <InstallCard />
       </div>

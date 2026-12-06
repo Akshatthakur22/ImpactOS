@@ -66,7 +66,23 @@ function hashInvite(token: string) {
   return createHash("sha256").update(token).digest("hex");
 }
 
-export function createParentsService(repository: ParentRepository) {
+export type GuardianInviteEmail = {
+  email: string;
+  guardianName: string;
+  academyName: string | null;
+  inviteUrl: string;
+  expiresAt: Date;
+};
+
+export function createParentsService(
+  repository: ParentRepository,
+  options: {
+    /** Public address of the web app, used to build the invite link. */
+    webOrigin?: string;
+    /** Emails the invite link. Leave out when email isn't configured; staff then share the link. */
+    sendInviteEmail?: (invite: GuardianInviteEmail) => Promise<void>;
+  } = {},
+) {
   return {
     async getProfile(academyId: string, userId: string) {
       return (await repository.getProfile(academyId, userId)) ?? { displayName: "", phone: null };
@@ -99,7 +115,29 @@ export function createParentsService(repository: ParentRepository) {
           expiresAt,
           now,
         });
-        return { token, email: invite.email, expiresAt: invite.expiresAt.toISOString() };
+        let emailed = false;
+        if (options.sendInviteEmail && options.webOrigin) {
+          try {
+            await options.sendInviteEmail({
+              email: invite.email,
+              guardianName: invite.guardianName,
+              academyName: invite.academyName,
+              // The code travels in the fragment, so it never reaches a server or proxy log.
+              inviteUrl: `${options.webOrigin}/invite#code=${encodeURIComponent(token)}`,
+              expiresAt: invite.expiresAt,
+            });
+            emailed = true;
+          } catch (error) {
+            // The invite still works; staff see that it wasn't emailed and can share the link.
+            console.error(
+              JSON.stringify({
+                event: "guardian_invite_email_failed",
+                reason: error instanceof Error ? error.message : "unknown error",
+              }),
+            );
+          }
+        }
+        return { token, email: invite.email, expiresAt: invite.expiresAt.toISOString(), emailed };
       } catch (error) {
         translateError(error);
       }

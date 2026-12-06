@@ -3,6 +3,7 @@
 import {
   WebPushConfigSchema,
   WebPushSubscriptionStateSchema,
+  WebPushTestResultSchema,
   type WebPushSubscriptionRequest,
 } from "@sportdesk/contracts";
 import { ignoreResponse, type PortalRequest } from "@/lib/portal-api";
@@ -134,4 +135,15 @@ export async function releasePushOnSignOut(request: PortalRequest) {
     new Promise((resolve) => window.setTimeout(resolve, 4_000)),
   ]);
   await subscription.unsubscribe().catch(() => false);
+}
+
+/** Seconds the server waits before sending a test, so the person can close the app or lock the phone. */
+export const TEST_PUSH_DELAY_SECONDS = 10;
+
+/** Ask the server to send a test notification to this person's devices. */
+export async function sendTestPush(request: PortalRequest) {
+  return request("/push/test", WebPushTestResultSchema, {
+    method: "POST",
+    body: JSON.stringify({ delaySeconds: TEST_PUSH_DELAY_SECONDS }),
+  });
 }

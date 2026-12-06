@@ -92,7 +92,9 @@ Set at least:
 - `DOMAIN`: the address from step 4, without `https://`.
 - `POSTGRES_PASSWORD` and `JWT_ACCESS_SECRET`: run `openssl rand -hex 32` once for each.
 
-For notifications, generate VAPID keys on your own computer with `pnpm --filter @sportdesk/backend push:vapid-keys` and fill in all three `WEB_PUSH_*` values. For password-reset email, add `RESEND_API_KEY` and `EMAIL_FROM`.
+For notifications, generate VAPID keys on your own computer with `pnpm --filter @sportdesk/backend push:vapid-keys` and fill in all three `WEB_PUSH_*` values. Generate them once and keep them: new keys make every device's existing subscription stop working until each person turns notifications on again. `WEB_PUSH_SUBJECT` must be a real `mailto:` address or `https://` URL (Apple rejects placeholders).
+
+For email (password reset, parent invites, and welcome emails for new coaches and staff), fill in `SMTP_HOST`, `SMTP_USER`, `SMTP_PASSWORD`, and `EMAIL_FROM` with your official mailbox's SMTP settings. See [Email](#email) below.
 
 ## 6. Start everything
 
@@ -187,6 +189,49 @@ One-time setup:
 3. Optional: under **Settings → Environments → production**, add yourself as a required reviewer so each deploy waits for your approval.
 
 The registry login on the server uses the workflow's short-lived token through a temporary Docker config that is deleted after each deploy, so no registry password is stored on the server. To roll back, run `deploy/deploy.sh <owner> <older-commit-sha>` on the server (with a registry token on stdin while the images are private), or re-run an older Deploy workflow. To revoke GitHub's access, remove the `github-actions-deploy` line from `~/.ssh/authorized_keys`.
+
+## Email
+
+The API sends email itself over SMTP, from your own address, through your mail provider. No email service account is needed.
+
+| Provider | `SMTP_HOST` | `SMTP_PORT` | `SMTP_PASSWORD` |
+| --- | --- | --- | --- |
+| Google Workspace / Gmail | `smtp.gmail.com` | `587` | An [app password](https://myaccount.google.com/apppasswords) (needs 2-Step Verification) |
+| Microsoft 365 / Outlook | `smtp.office365.com` | `587` | The mailbox password, with SMTP AUTH turned on for that mailbox in the admin center |
+| Zoho Mail | `smtp.zoho.in` (or `smtp.zoho.com`) | `587` | An app-specific password |
+| Hosting provider (cPanel and similar) | Usually `mail.yourdomain` | `587` or `465` | The mailbox password |
+
+`SMTP_USER` is the full mailbox address. `EMAIL_FROM` is usually the same address, optionally with a name: `Impact Fit Academy <no-reply@yourdomain>`. Most providers refuse to send from an address the mailbox doesn't own. For port 465 set `SMTP_SECURE=true`; for 587 leave it blank (STARTTLS, still encrypted). Oracle Cloud blocks outgoing port 25, so use 587 or 465.
+
+After changing the settings, restart the API and send yourself a test:
+
+```sh
+docker compose up -d api
+docker compose exec api node --import tsx src/scripts/email-test.ts you@yourdomain
+```
+
+To keep emails out of spam, make sure your domain has SPF and DKIM records for your provider (and ideally DMARC). Your provider's admin console shows the exact records.
+
+## Is email or push turned on?
+
+The API prints one line at startup:
+
+```sh
+docker compose logs api | grep -E '"features"|email_check|web_push_failed|email_failed'
+```
+
+- `"email":"off …"` or `"webPush":"off …"`: the settings in `deploy/.env` are blank. Fill them in and run `docker compose up -d api`.
+- `email_check_failed`: the API couldn't sign in to your mail server; the `hint` says why.
+- `web_push_failed` with status 401 or 403: the VAPID keys or subject are wrong. 404 or 410 means that device's subscription expired, and the API drops it.
+
+**Push notifications checklist.** Notifications arrive when the app is closed and the phone is locked, on Android (Chrome) and on iPhone and iPad (iOS 16.4 or later, app added to the Home Screen and opened from there). In the app, go to Profile, turn notifications on, then tap **Send a test notification** and lock the phone; it arrives about 10 seconds later. If it doesn't:
+
+1. Check the startup line says `"webPush":"on"`.
+2. On iPhone, make sure the app was opened from the Home Screen icon, not a Safari tab.
+3. Check that notifications for the app or browser are allowed in the phone's settings, and that Focus, Do Not Disturb, or battery saver isn't holding them back.
+4. Turn notifications off and on again in Profile after changing the VAPID keys.
+
+A phone that is switched off or offline gets its notifications when it reconnects, as long as that happens before the message expires (from 30 minutes for class reminders to 3 days for notices).
 
 ## Check on real phones
 

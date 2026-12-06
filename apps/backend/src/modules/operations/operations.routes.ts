@@ -146,6 +146,7 @@ export function createOperationsRouter(options: {
     const coach = await options.operations.createCoach({
       ...input,
       academyId: user.academyId,
+      academyName: user.academyName,
       createdBy: user.id,
     });
     response.status(201).json({ data: coach });

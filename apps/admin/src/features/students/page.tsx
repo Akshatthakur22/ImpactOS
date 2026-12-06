@@ -28,6 +28,7 @@ import {
   updateStudentGuardian,
 } from "@/lib/academy-api";
 import { createGuardianInvite, revokeGuardianInvite } from "@/lib/operations-api";
+import { InviteShareCard } from "./invite-share-card";
 
 const statuses: StudentStatus[] = [
   "active",
@@ -355,7 +356,6 @@ export default function StudentsPage() {
       } else {
         const result = await createGuardianInvite(accessToken, refreshSession, guardianId);
         setInvite(result);
-        setNotice(`One-time parent invite created for ${result.email}.`);
       }
       await loadRecords(accessToken);
     } catch (caught) {
@@ -441,16 +441,7 @@ export default function StudentsPage() {
         </div>
       )}
       {invite && (
-        <div className="mt-3 rounded-lg border border-[#cce3dd] bg-[#eff8f5] px-3 py-2 text-sm">
-          <strong>Parent invite code:</strong>{" "}
-          <code className="ml-2 select-all">{invite.token}</code>
-          <span className="ml-2 text-muted">
-            Share with {invite.email}; expires {new Date(invite.expiresAt).toLocaleString()}.
-          </span>
-          <button className="float-right px-2" onClick={() => setInvite(null)}>
-            ×
-          </button>
-        </div>
+        <InviteShareCard invite={invite} onDismiss={() => setInvite(null)} className="mt-3" />
       )}
 
       <section
