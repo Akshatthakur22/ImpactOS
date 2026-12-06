@@ -10,6 +10,14 @@ import {
   type WebPushSendOptions,
   type WebPushSender,
 } from "./web-push-sender.js";
+import {
+  classReminderMessage,
+  noticeMessage,
+  parentAttendanceMessage,
+  progressMessage,
+  staffAttendanceMessage,
+  testMessage,
+} from "./notification-messages.js";
 
 export class PushError extends Error {
   constructor(
@@ -32,10 +40,6 @@ function uniqueByEndpoint<T extends Recipient>(recipients: T[]) {
   return [...new Map(recipients.map((recipient) => [recipient.endpoint, recipient])).values()];
 }
 
-function clip(text: string, length: number) {
-  const flat = text.replace(/\s+/g, " ").trim();
-  return flat.length > length ? `${flat.slice(0, length - 1)}…` : flat;
-}
 
 export function createPushService(repository: PushRepository, sender: WebPushSender | null) {
   async function deliver(
@@ -102,25 +106,36 @@ export function createPushService(repository: PushRepository, sender: WebPushSen
     },
     async attendanceRecorded(academyId: string, sessionId: string) {
       if (!sender) return;
-      const recipients = uniqueByEndpoint(await repository.listSessionRecipients(academyId, sessionId));
+      const [summary, staff, parentRows] = await Promise.all([
+        repository.getSessionSummary(academyId, sessionId),
+        repository.listAttendanceStaffRecipients(academyId),
+        repository.listAttendanceParentRecipients(academyId, sessionId),
+      ]);
+      // A parent with two children in the class gets one notification naming both.
+      const parents = new Map<string, { recipient: Recipient; children: Map<string, (typeof parentRows)[number]> }>();
+      for (const row of parentRows) {
+        const entry = parents.get(row.endpoint) ?? { recipient: row, children: new Map() };
+        entry.children.set(row.studentId, row);
+        parents.set(row.endpoint, entry);
+      }
+      const staffMessage = staffAttendanceMessage({ sessionId, ...summary });
       await deliver(
-        recipients.map((recipient) => ({
-          recipient,
-          message:
-            recipient.role === "parent"
-              ? {
-                  title: "Attendance recorded",
-                  body: "A coach recorded attendance for your child’s class.",
-                  url: "/parent/attendance",
-                  tag: `attendance-${sessionId}`,
-                }
-              : {
-                  title: "Attendance recorded",
-                  body: "A coach completed a class and submitted attendance.",
-                  url: "/attendance",
-                  tag: `attendance-${sessionId}`,
-                },
-        })),
+        [
+          ...uniqueByEndpoint(staff)
+            .filter((recipient) => !parents.has(recipient.endpoint))
+            .map((recipient) => ({ recipient, message: staffMessage })),
+          ...[...parents.values()].map(({ recipient, children }) => ({
+            recipient,
+            message: parentAttendanceMessage({
+              sessionId,
+              batchName: summary.batchName,
+              children: [...children.values()].map((child) => ({
+                firstName: child.studentFirstName,
+                status: child.status,
+              })),
+            }),
+          })),
+        ],
         { ttlSeconds: 24 * 60 * 60 },
       );
     },
@@ -132,12 +147,12 @@ export function createPushService(repository: PushRepository, sender: WebPushSen
       return deliver(
         recipients.map((recipient) => ({
           recipient,
-          message: {
-            title: clip(recipient.title, 80),
-            body: clip(recipient.body, 160),
-            url: recipient.role === "coach" ? "/coach/notices" : "/parent/notices",
-            tag: `notice-${announcementId}`,
-          },
+          message: noticeMessage({
+            announcementId,
+            title: recipient.title,
+            body: recipient.body,
+            role: recipient.role,
+          }),
         })),
         { ttlSeconds: 3 * 24 * 60 * 60 },
       );
@@ -150,11 +165,7 @@ export function createPushService(repository: PushRepository, sender: WebPushSen
       await deliver(
         recipients.map((recipient) => ({
           recipient,
-          message: {
-            title: "New progress update",
-            body: "A coach shared a new assessment or note for your child.",
-            url: "/parent/progress",
-          },
+          message: progressMessage({ studentId, firstName: recipient.studentFirstName }),
         })),
         { ttlSeconds: 3 * 24 * 60 * 60 },
       );
@@ -168,12 +179,7 @@ export function createPushService(repository: PushRepository, sender: WebPushSen
       return deliver(
         recipients.map((recipient) => ({
           recipient,
-          message: {
-            title: "Test notification",
-            body: "Notifications are working on this device.",
-            url: "/",
-            tag: "test-notification",
-          },
+          message: testMessage(),
         })),
         { ttlSeconds: 10 * 60 },
       );
@@ -196,12 +202,13 @@ export function createPushService(repository: PushRepository, sender: WebPushSen
         const result = await deliver(
           recipients.map((recipient) => ({
             recipient,
-            message: {
-              title: `${clip(session.batchName, 60)} starts at ${time}`,
-              body: `Class begins in about ${minutesAway} min${session.venue ? ` at ${clip(session.venue, 60)}` : ""}. Check in when you arrive.`,
-              url: `/coach/classes/${session.id}`,
-              tag: `reminder-${session.id}`,
-            },
+            message: classReminderMessage({
+              sessionId: session.id,
+              batchName: session.batchName,
+              startsAt: time,
+              minutesAway,
+              venue: session.venue,
+            }),
           })),
           // A reminder is useless after the class starts.
           { ttlSeconds: minutesAway * 60, urgency: "high" },

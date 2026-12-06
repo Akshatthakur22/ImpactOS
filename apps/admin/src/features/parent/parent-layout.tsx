@@ -93,13 +93,14 @@ export function ConsentRequired({ what }: { what: string }) {
 }
 
 function ParentFrame({ children }: { children: ReactNode }) {
-  const { user, announcements } = useParent();
+  const { user, announcements, announcementsLoading, announcementsError } = useParent();
   return (
     <PortalShell
       academyName={user.academyName}
       navItems={parentNav}
       noticesHref="/parent/notices"
       unreadCount={announcements.filter((item) => !item.readAt).length}
+      unreadCountKnown={!announcementsLoading && !announcementsError}
     >
       {children}
     </PortalShell>

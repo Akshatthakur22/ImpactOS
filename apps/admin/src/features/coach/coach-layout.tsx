@@ -124,13 +124,14 @@ function CoachStatus() {
 }
 
 function CoachFrame({ children }: { children: ReactNode }) {
-  const { user, announcements } = useCoach();
+  const { user, announcements, announcementsLoaded } = useCoach();
   return (
     <PortalShell
       academyName={user.academyName}
       navItems={coachNav}
       noticesHref="/coach/notices"
       unreadCount={announcements.filter((item) => !item.readAt).length}
+      unreadCountKnown={announcementsLoaded}
       offlineMessage="You’re offline. Attendance you save is kept on this device and syncs later."
     >
       <CoachStatus />

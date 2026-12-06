@@ -248,12 +248,17 @@ describe("web push", () => {
       endpoint: coachEndpoint,
       ttl: 20 * 60,
       message: {
-        title: "Morning group starts at 8:50 am",
+        kind: "reminder",
+        title: "Class in 20 min · Morning group",
         url: `/coach/classes/${soonSessionId}`,
         tag: `reminder-${soonSessionId}`,
+        actions: [
+          { action: "check-in", title: "Check in", url: `/coach/classes/${soonSessionId}` },
+          { action: "open-today", title: "Today’s classes", url: "/coach" },
+        ],
       },
     });
-    expect(sent[0]!.message.body).toContain("Court 2");
+    expect(sent[0]!.message.body).toBe("Starts at 8:50 am at Court 2. Check in when you arrive.");
 
     sent.length = 0;
     expect(await push.sendCoachReminders(new Date(now.getTime() + 5 * 60_000))).toMatchObject({ sessions: 0 });
@@ -275,12 +280,30 @@ describe("web push", () => {
       ]),
     );
     expect(await repository.isSubscribed({ academyId, userId: ownerId, endpoint: ownerEndpoint })).toBe(false);
+    const byRecipient = new Map(sent.map((item) => [item.endpoint, item.message]));
+    // Parents hear about their own child by first name; staff get the class totals.
+    expect(byRecipient.get(parentEndpoint)).toMatchObject({
+      kind: "attendance",
+      title: "Attendance · Morning group",
+      body: "Aarav was present. Tap to see the full record.",
+      actions: [{ action: "open-attendance", title: "View attendance", url: "/parent/attendance" }],
+    });
+    expect(byRecipient.get(ownerEndpoint)).toMatchObject({
+      title: "Attendance submitted · Morning group",
+      body: "1 present.",
+    });
 
     sent.length = 0;
     await push.progressShared(academyId, studentId);
     expect(sent.map((item) => [item.endpoint, item.message.url])).toEqual([
       [parentEndpoint, "/parent/progress"],
     ]);
+    // No result values or coach notes on a lock screen.
+    expect(sent[0]!.message).toMatchObject({
+      kind: "progress",
+      title: "Progress update · Aarav",
+      body: "A coach shared a new result or note. Tap to read it.",
+    });
   });
 
   it("lets each person turn notification types off", async () => {
@@ -352,6 +375,12 @@ describe("web push", () => {
 
     sent.length = 0;
     await push.announcementPublished(academyId, everyoneId);
+    expect(sent[0]!.message).toMatchObject({
+      kind: "notice",
+      title: "Notice · Holiday",
+      body: "No classes Friday.",
+      countsAsUnread: true,
+    });
     expect(new Map(sent.map((item) => [item.endpoint, item.message.url]))).toEqual(
       new Map([
         [parentEndpoint, "/parent/notices"],
@@ -390,5 +419,31 @@ describe("web push", () => {
       .send({});
     expect(off.status).toBe(503);
     expect(off.body.error.code).toBe("PUSH_NOT_CONFIGURED");
+  });
+  it("sends a parent one attendance notification naming each of their children", async () => {
+    const siblingId = "c231f5c1-e5e8-4c17-9df1-271cad62b265";
+    const groupSessionId = "0931f5c1-e5e8-4c17-9df1-271cad62b265";
+    await client.query(
+      "INSERT INTO students (id, academy_id, first_name, last_name, status, created_by) VALUES ($1, $2, 'Diya', 'Student', 'active', $3)",
+      [siblingId, academyId, ownerId],
+    );
+    await client.query(
+      "INSERT INTO student_guardians (academy_id, student_id, guardian_id, relationship) VALUES ($1, $2, $3, 'mother')",
+      [academyId, siblingId, guardianId],
+    );
+    await client.query(
+      "INSERT INTO training_sessions (id, academy_id, batch_id, starts_at, ends_at, created_by) VALUES ($1, $2, $3, '2026-12-06T03:00:00.000Z', '2026-12-06T04:00:00.000Z', $4)",
+      [groupSessionId, academyId, batchId, ownerId],
+    );
+    await client.query(
+      "INSERT INTO attendance_records (academy_id, session_id, student_id, status, recorded_by) VALUES ($1, $2, $3, 'present', $5), ($1, $2, $4, 'absent', $5)",
+      [academyId, groupSessionId, studentId, siblingId, ownerId],
+    );
+
+    sent.length = 0;
+    await push.attendanceRecorded(academyId, groupSessionId);
+    const toParent = sent.filter((item) => item.endpoint === parentEndpoint);
+    expect(toParent).toHaveLength(1);
+    expect(toParent[0]!.message.body).toBe("Aarav: present · Diya: absent. Tap to see the full record.");
   });
 });

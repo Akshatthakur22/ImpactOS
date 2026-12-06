@@ -8,6 +8,7 @@ import {
 } from "@sportdesk/contracts";
 import { ignoreResponse, type PortalRequest } from "@/lib/portal-api";
 import { isAppleMobile, isStandalone } from "./install-prompt";
+import { syncAppBadge } from "./app-badge";
 import { serviceWorkerEnabled } from "./service-worker-registration";
 
 /** Why notifications can't be turned on here, or "available" when they can. */
@@ -125,6 +126,7 @@ export async function disablePush(request: PortalRequest) {
  * is dropped even if the server can't be reached, so a later user of the device gets nothing.
  */
 export async function releasePushOnSignOut(request: PortalRequest) {
+  await syncAppBadge(0).catch(() => undefined);
   const subscription = await browserSubscription().catch(() => null);
   if (!subscription) return;
   await Promise.race([
