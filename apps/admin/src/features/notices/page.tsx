@@ -77,7 +77,7 @@ const TEMPLATES: NoticeTemplate[] = [
     label: "Public Holiday & Facility Closure",
     icon: "🏟️",
     title: "Academy Closure: Upcoming Public Holiday",
-    body: "Impact Academy facilities will remain closed on [Date / Holiday]. Regular coaching sessions and academy activities will resume the following day as per the standard schedule. Have a restful break with family!",
+    body: "Our facilities will remain closed on [Date / Holiday]. Regular coaching sessions and academy activities will resume the following day as per the standard schedule. Have a restful break with family!",
     audience: "everyone",
     description: "Advance notice for holiday closures, pitch maintenance, and staff days.",
   },
@@ -1136,8 +1136,8 @@ export default function NotificationsPage() {
                 <div className="mt-2 rounded-2xl bg-white/95 backdrop-blur-md p-3 shadow-md border border-[#E5E5EA]">
                   <div className="flex items-center justify-between text-[10px] text-[#86868B]">
                     <div className="flex items-center gap-1.5 font-semibold text-foreground">
-                      <span className="flex h-4 w-4 items-center justify-center rounded-md bg-accent text-[8px] text-white font-bold">OS</span>
-                      Impact Academy
+                      <img src="/icons/icon-192.png" alt="" className="h-4 w-4 rounded-md" />
+                      Sport Desk
                     </div>
                     <span>now</span>
                   </div>
@@ -1176,7 +1176,7 @@ export default function NotificationsPage() {
                     </p>
 
                     <div className="mt-3 flex items-center justify-between border-t border-surface-secondary pt-2 text-[10px] text-[#86868B]">
-                      <span>ImpactOS Feed</span>
+                      <span>Sport Desk</span>
                       <span className="font-semibold text-accent">✓ Acknowledged</span>
                     </div>
                   </div>

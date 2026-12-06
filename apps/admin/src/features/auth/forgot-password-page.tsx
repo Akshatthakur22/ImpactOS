@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/button";
+import { Logo } from "@/components/brand/logo";
 import { Input } from "@/components/ui/input";
 import { FormField } from "@/components/forms/form-field";
 import { requestPasswordReset } from "@/lib/auth-api";
@@ -28,7 +29,7 @@ export default function ForgotPasswordPage() {
   return (
     <main className="grid min-h-screen place-items-center bg-[#f4f6f7] px-5 py-10">
       <section className="w-full max-w-md rounded-2xl border border-line bg-white p-7 shadow-sm sm:p-9">
-        <p className="text-sm font-semibold text-accent">Impact Academy</p>
+        <Logo height={32} />
         <h1 className="mt-3 text-2xl font-semibold tracking-[-0.03em]">Reset your password</h1>
         {sent ? (
           <p role="status" className="mt-3 text-sm leading-6 text-muted">

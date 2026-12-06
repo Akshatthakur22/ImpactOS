@@ -201,7 +201,7 @@ The API sends email itself over SMTP, from your own address, through your mail p
 | Zoho Mail | `smtp.zoho.in` (or `smtp.zoho.com`) | `587` | An app-specific password |
 | Hosting provider (cPanel and similar) | Usually `mail.yourdomain` | `587` or `465` | The mailbox password |
 
-`SMTP_USER` is the full mailbox address. `EMAIL_FROM` is usually the same address, optionally with a name: `Impact Fit Academy <no-reply@yourdomain>`. Most providers refuse to send from an address the mailbox doesn't own. For port 465 set `SMTP_SECURE=true`; for 587 leave it blank (STARTTLS, still encrypted). Oracle Cloud blocks outgoing port 25, so use 587 or 465.
+`SMTP_USER` is the full mailbox address. `EMAIL_FROM` is usually the same address, optionally with a name: `Sport Desk <no-reply@yourdomain>` (in `.env`, wrap it in double quotes). Most providers refuse to send from an address the mailbox doesn't own. For port 465 set `SMTP_SECURE=true`; for 587 leave it blank (STARTTLS, still encrypted). Oracle Cloud blocks outgoing port 25, so use 587 or 465.
 
 After changing the settings, restart the API and send yourself a test:
 
