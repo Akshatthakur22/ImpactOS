@@ -3,10 +3,13 @@ import {
   AcademyBranchSchema,
   ApiErrorSchema,
   AdminAttendanceEntrySchema,
+  AttendanceSessionSummarySchema,
   ProgressEntrySchema,
   CoachSchema,
   CoachProfileDetailSchema,
   CorrectAttendanceRequestSchema,
+  CreatedHolidaySchema,
+  HolidaySchema,
   GuardianInviteSchema,
   RevokedInviteSchema,
   ScheduleSchema,
@@ -17,6 +20,7 @@ import {
   UpdateCoachRequestSchema,
   UpdateScheduleRequestSchema,
   type CreateCoachRequest,
+  type CreateHolidayRequest,
   type CreateAcademyBranchRequest,
   type CreateScheduleRequest,
   type CreateSessionRequest,
@@ -239,6 +243,24 @@ export async function generateSessions(
   );
 }
 
+export async function getHolidays(token: string, refresh: RefreshSession) {
+  return requestData(
+    "/holidays",
+    (value: unknown) => HolidaySchema.array().parse((value as { holidays: unknown }).holidays),
+    token,
+    refresh,
+  );
+}
+
+/** Closes the academy for a day and cancels that day’s classes. */
+export async function createHoliday(token: string, refresh: RefreshSession, input: CreateHolidayRequest) {
+  return requestData("/holidays", (value: unknown) => CreatedHolidaySchema.parse(value), token, refresh, body(input));
+}
+
+export async function deleteHoliday(token: string, refresh: RefreshSession, holidayId: string) {
+  return requestData(`/holidays/${holidayId}`, () => undefined, token, refresh, { method: "DELETE" });
+}
+
 export async function createSession(
   token: string,
   refresh: RefreshSession,
@@ -291,6 +313,17 @@ export async function cancelSession(token: string, refresh: RefreshSession, sess
     token,
     refresh,
     { method: "POST", body: JSON.stringify({}) },
+  );
+}
+
+/** Classes in a time range with attendance progress and coach check-ins (cancelled ones left out). */
+export async function getAttendanceSessions(token: string, refresh: RefreshSession, from: string, to: string) {
+  const query = new URLSearchParams({ from, to });
+  return requestData(
+    `/attendance/sessions?${query.toString()}`,
+    (value: unknown) => AttendanceSessionSummarySchema.array().parse((value as { sessions: unknown }).sessions),
+    token,
+    refresh,
   );
 }
 

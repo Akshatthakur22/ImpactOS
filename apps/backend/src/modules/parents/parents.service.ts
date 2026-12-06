@@ -2,7 +2,7 @@ import { createHash, randomBytes } from "node:crypto";
 import type { RedeemGuardianInviteRequest } from "@sportdesk/contracts";
 import { ParentRepositoryError, type ParentRepository } from "../../db/parent.repository.js";
 import { passwordHasher } from "../auth/password.js";
-import { DomainError } from "../../errors.js";
+import { DomainError, databaseErrorCode } from "../../errors.js";
 
 export class ParentError extends DomainError {}
 
@@ -48,7 +48,7 @@ function translateError(error: unknown): never {
       );
     }
   }
-  if (typeof error === "object" && error !== null && "code" in error && error.code === "23505") {
+  if (databaseErrorCode(error) === "23505") {
     throw new ParentError(409, "EMAIL_IN_USE", "This email already belongs to an account.");
   }
   throw error;

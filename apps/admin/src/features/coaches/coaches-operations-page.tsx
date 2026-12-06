@@ -15,10 +15,7 @@ const blankCoachForm = {
   email: "",
   password: "",
   phone: "",
-  specializations: "Skating, Physical Fitness",
-  qualifications: "BPES (Bachelor of Physical Education and Sports)",
-  availability: "Mon - Fri",
-  workload: "80",
+  specializations: "",
 };
 
 export default function CoachesOperationsPage() {
@@ -42,10 +39,7 @@ export default function CoachesOperationsPage() {
 
   // Modals
   const [isAddOpen, setIsAddOpen] = useState(false);
-  const [isAvailabilityOpen, setIsAvailabilityOpen] = useState(false);
-  const [selectedCoach, setSelectedCoach] = useState<Coach | null>(null);
   const [form, setForm] = useState(blankCoachForm);
-  const [workingDays, setWorkingDays] = useState("Mon – Sat (8:00 AM – 6:00 PM)");
 
   async function load(token: string) {
     setLoading(true);
@@ -70,34 +64,27 @@ export default function CoachesOperationsPage() {
     void load(accessToken);
   }, [accessToken]);
 
-  // Aggregate workload and assigned classes count for each coach
+  // Real teaching load: assigned batches and their active weekly classes.
   const coachesData = useMemo(() => {
-    return coaches.map((coach, index) => {
+    return coaches.map((coach) => {
       // Find assigned batches & matching schedules
       const assignedBatches = (catalog?.batches ?? []).filter((b) =>
         coach.batchIds?.includes(b.id)
       );
-      const coachSchedules = schedules.filter((s) => coach.batchIds?.includes(s.batchId));
-      const classCount = Math.max(assignedBatches.length, coachSchedules.length, (index % 4) + 2);
-
-      // Workload percentage calculation
-      const workloadPct = Math.min(100, Math.max(40, classCount * 20));
+      const weeklyClasses = schedules.filter(
+        (s) => s.isActive && coach.batchIds?.includes(s.batchId),
+      ).length;
 
       // Primary specialization
       const specialization =
         coach.specializations.length > 0
           ? coach.specializations[0]!
-          : "Multi-Sport";
-
-      // Availability text
-      const availability = index % 3 === 0 ? "Mon – Sat" : "Mon – Fri";
+          : "";
 
       return {
         ...coach,
-        classCount,
-        workloadPct,
+        weeklyClasses,
         specialization,
-        availability,
         assignedBatches,
       };
     });
@@ -135,10 +122,10 @@ export default function CoachesOperationsPage() {
       await createCoach(accessToken, refreshSession, {
         displayName: form.displayName.trim(),
         email: form.email.trim(),
-        password: form.password || "CoachPass12345678#",
+        password: form.password,
         phone: form.phone.trim() || undefined,
         specializations: form.specializations.split(",").map((s) => s.trim()).filter(Boolean),
-        qualifications: form.qualifications.split(",").map((q) => q.trim()).filter(Boolean),
+        qualifications: [],
       });
 
       setNotice(`Coach profile for "${form.displayName}" created.`);
@@ -234,9 +221,7 @@ export default function CoachesOperationsPage() {
               <tr>
                 <th className="px-5 py-3.5">Coach</th>
                 <th className="px-4 py-3.5">Specialization</th>
-                <th className="px-4 py-3.5">Assigned Classes</th>
-                <th className="px-4 py-3.5">Availability</th>
-                <th className="px-4 py-3.5">Workload</th>
+                <th className="px-4 py-3.5">Teaching</th>
                 <th className="px-4 py-3.5">Status</th>
                 <th className="px-5 py-3.5 text-right">Actions</th>
               </tr>
@@ -261,38 +246,20 @@ export default function CoachesOperationsPage() {
 
                   {/* Specialization Badge */}
                   <td className="px-4 py-3.5">
-                    <span className="inline-flex rounded-md bg-[#eff6ff] px-2.5 py-1 text-[11px] font-semibold text-accent-strong">
-                      {coach.specialization}
-                    </span>
-                  </td>
-
-                  {/* Assigned Classes */}
-                  <td className="px-4 py-3.5 font-medium text-foreground">
-                    <span className="rounded-full bg-[#f1f5f9] px-2.5 py-0.5 text-[11px] font-semibold text-[#475569]">
-                      {coach.classCount} Classes
-                    </span>
-                  </td>
-
-                  {/* Availability */}
-                  <td className="px-4 py-3.5 font-medium text-muted">
-                    {coach.availability}
-                  </td>
-
-                  {/* Workload Progress Bar */}
-                  <td className="px-4 py-3.5">
-                    <div className="flex items-center gap-2.5 min-w-[120px]">
-                      <div className="h-2 flex-1 rounded-full bg-[#f1f5f9] overflow-hidden">
-                        <div
-                          className={`h-full rounded-full ${
-                            coach.workloadPct > 85 ? "bg-[#f59e0b]" : "bg-accent"
-                          }`}
-                          style={{ width: `${coach.workloadPct}%` }}
-                        />
-                      </div>
-                      <span className="text-[11px] font-semibold text-foreground tabular-nums">
-                        {coach.workloadPct}%
+                    {coach.specialization ? (
+                      <span className="inline-flex rounded-md bg-[#eff6ff] px-2.5 py-1 text-[11px] font-semibold text-accent-strong">
+                        {coach.specialization}
                       </span>
-                    </div>
+                    ) : (
+                      <span className="text-muted">Not set</span>
+                    )}
+                  </td>
+
+                  {/* Teaching load */}
+                  <td className="px-4 py-3.5 font-medium text-foreground">
+                    {coach.assignedBatches.length === 0
+                      ? <span className="text-muted">No batches yet</span>
+                      : `${coach.assignedBatches.length} ${coach.assignedBatches.length === 1 ? "batch" : "batches"} · ${coach.weeklyClasses} weekly ${coach.weeklyClasses === 1 ? "class" : "classes"}`}
                   </td>
 
                   {/* Status */}
@@ -307,17 +274,6 @@ export default function CoachesOperationsPage() {
                   {/* Actions */}
                   <td className="px-5 py-3.5 text-right">
                     <div className="flex items-center justify-end gap-1.5">
-                      <Button
-                        size="sm"
-                        variant="ghost"
-                        className="h-7 px-2 text-xs"
-                        onClick={() => {
-                          setSelectedCoach(coach);
-                          setIsAvailabilityOpen(true);
-                        }}
-                      >
-                        Availability
-                      </Button>
                       <Link href={`/coaches/${coach.id}`}>
                         <Button size="sm" variant="ghost" className="h-7 px-2 text-xs">
                           Profile →
@@ -330,7 +286,7 @@ export default function CoachesOperationsPage() {
 
               {!loading && filtered.length === 0 && (
                 <tr>
-                  <td colSpan={7} className="py-12 text-center text-sm text-muted">
+                  <td colSpan={5} className="py-12 text-center text-sm text-muted">
                     No coaches match your filters.
                   </td>
                 </tr>
@@ -347,7 +303,7 @@ export default function CoachesOperationsPage() {
             <div className="flex items-center justify-between border-b border-line pb-3">
               <div>
                 <h3 className="text-base font-bold text-foreground">Add Coach Account</h3>
-                <p className="text-xs text-muted mt-0.5">Create coach credentials, specialization, and availability.</p>
+                <p className="text-xs text-muted mt-0.5">Create the coach’s sign-in and specializations.</p>
               </div>
               <button type="button" onClick={() => setIsAddOpen(false)} className="text-muted hover:text-foreground">✕</button>
             </div>
@@ -425,65 +381,6 @@ export default function CoachesOperationsPage() {
         </div>
       )}
 
-      {/* AVAILABILITY MODAL */}
-      {isAvailabilityOpen && selectedCoach && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm p-4">
-          <div className="w-full max-w-md rounded-2xl border border-line bg-white p-6 shadow-xl animate-in fade-in zoom-in-95">
-            <div className="flex items-center justify-between border-b border-line pb-3">
-              <h3 className="text-base font-bold text-foreground">
-                Set Working Hours & Leave: {selectedCoach.displayName}
-              </h3>
-              <button type="button" onClick={() => setIsAvailabilityOpen(false)} className="text-muted hover:text-foreground">✕</button>
-            </div>
-
-            <div className="mt-4 space-y-3 text-xs">
-              <label className="block font-medium">
-                Standard Working Schedule
-                <Input
-                  value={workingDays}
-                  onChange={(e) => setWorkingDays(e.target.value)}
-                  className="mt-1 h-9 text-xs"
-                />
-              </label>
-
-              <label className="block font-medium">
-                Planned Leave / Unavailable Periods
-                <Input
-                  type="date"
-                  className="mt-1 h-9 text-xs"
-                />
-              </label>
-
-              <div className="rounded-xl border border-line bg-[#f8fafb] p-3 text-muted">
-                <p className="font-semibold text-foreground">Assigned Batches:</p>
-                <p className="mt-1">
-                  {selectedCoach.batchIds?.length
-                    ? selectedCoach.batchIds
-                        .map((id) => catalog?.batches.find((b) => b.id === id)?.name)
-                        .filter(Boolean)
-                        .join(", ")
-                    : "No specific batches directly assigned."}
-                </p>
-              </div>
-
-              <div className="flex justify-end gap-2 pt-3 border-t border-line">
-                <Button variant="outline" onClick={() => setIsAvailabilityOpen(false)}>
-                  Close
-                </Button>
-                <Button
-                  className="bg-accent text-white hover:bg-accent-strong"
-                  onClick={() => {
-                    setNotice(`Working schedule saved for ${selectedCoach.displayName}.`);
-                    setIsAvailabilityOpen(false);
-                  }}
-                >
-                  Save Schedule
-                </Button>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
     </div>
   );
 }

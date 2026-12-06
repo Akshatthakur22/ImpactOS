@@ -54,6 +54,7 @@ describe("foundation migration", () => {
         "attendance_records",
         "attendance_corrections",
         "academy_branches",
+        "academy_holidays",
         "academy_expenses",
         "academy_announcements",
         "announcement_reads",

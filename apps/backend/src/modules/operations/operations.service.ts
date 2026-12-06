@@ -1,6 +1,7 @@
 import type {
   CreateAcademyBranchRequest,
   CreateCoachRequest,
+  CreateHolidayRequest,
   CreateScheduleRequest,
   CreateSessionRequest,
   CorrectAttendanceRequest,
@@ -18,7 +19,7 @@ import {
 import { passwordHasher } from "../auth/password.js";
 import { logEmailFailure } from "../email/smtp-mailer.js";
 import type { AccountWelcomeEmail } from "../email/templates.js";
-import { DomainError } from "../../errors.js";
+import { DomainError, databaseErrorCode } from "../../errors.js";
 
 export class OperationsError extends DomainError {}
 
@@ -94,17 +95,17 @@ function translateError(error: unknown): never {
       "The selected academy record was not found.",
     );
   }
-  if (typeof error === "object" && error !== null && "code" in error && error.code === "23505") {
+  if (databaseErrorCode(error) === "23505") {
     throw new OperationsError(
       409,
       "DUPLICATE_RECORD",
       "A record with those details already exists.",
     );
   }
-  if (typeof error === "object" && error !== null && "code" in error && error.code === "23503") {
+  if (databaseErrorCode(error) === "23503") {
     throw new OperationsError(409, "COACH_HAS_HISTORY", "This coach is linked to academy records. Deactivate the account to preserve history.");
   }
-  if (typeof error === "object" && error !== null && "code" in error && error.code === "23514") {
+  if (databaseErrorCode(error) === "23514") {
     throw new OperationsError(
       400,
       "INVALID_RECORD",
@@ -304,6 +305,33 @@ export function createOperationsService(
       try {
         const session = await repository.updateSession({ ...input, cancel: true });
         return { ...session, startsAt: isoDate(session.startsAt), endsAt: isoDate(session.endsAt) };
+      } catch (error) {
+        translateError(error);
+      }
+    },
+
+    listHolidays(academyId: string) {
+      return repository.listHolidays(academyId);
+    },
+
+    async createHoliday(input: CreateHolidayRequest & { academyId: string; createdBy: string }) {
+      // The format is checked by the contract; this rejects dates that don't exist, like 2026-02-30.
+      if (new Date(`${input.date}T00:00:00.000Z`).toISOString().slice(0, 10) !== input.date) {
+        throw new OperationsError(400, "INVALID_HOLIDAY_DATE", "Choose a valid date.");
+      }
+      try {
+        return await repository.createHoliday(input);
+      } catch (error) {
+        if (databaseErrorCode(error) === "23505") {
+          throw new OperationsError(409, "HOLIDAY_EXISTS", "This date is already a holiday.");
+        }
+        translateError(error);
+      }
+    },
+
+    async deleteHoliday(academyId: string, holidayId: string) {
+      try {
+        return await repository.deleteHoliday(academyId, holidayId);
       } catch (error) {
         translateError(error);
       }

@@ -1,93 +1,130 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type FormEvent } from "react";
+import type { Holiday } from "@sportdesk/contracts";
+import { PageLoader } from "@/components/brand/page-loader";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Icon } from "@/components/ui/icon";
 import { useAuth } from "@/hooks/use-auth";
+import { academyDate } from "@/lib/academy-time";
+import { createHoliday, deleteHoliday, getHolidays } from "@/lib/operations-api";
 
-export type HolidayItem = {
-  id: string;
-  date: string; // YYYY-MM-DD
-  title: string;
-  type: "Full Day" | "Partial Day";
-  affectedSessions: number;
-};
-
-const INITIAL_HOLIDAYS: HolidayItem[] = [
-  { id: "h1", date: "2026-10-02", title: "Gandhi Jayanti", type: "Full Day", affectedSessions: 8 },
-  { id: "h2", date: "2026-10-11", title: "Dussehra", type: "Full Day", affectedSessions: 10 },
-  { id: "h3", date: "2026-10-24", title: "Diwali", type: "Full Day", affectedSessions: 6 },
-  { id: "h4", date: "2026-10-26", title: "Academy Closure", type: "Full Day", affectedSessions: 12 },
-  { id: "h5", date: "2026-11-01", title: "Govardhan Puja", type: "Full Day", affectedSessions: 4 },
-];
+/** "2026-10-02" → "Oct 2, 2026". The date is already the academy's own calendar date. */
+function formatDay(date: string) {
+  return new Intl.DateTimeFormat("en-IN", {
+    weekday: "short",
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+    timeZone: "UTC",
+  }).format(new Date(`${date}T00:00:00Z`));
+}
 
 export default function HolidaysOperationsPage() {
-  const { user } = useAuth();
-  const canManage =
-    user?.role === "owner" ||
-    user?.permissions?.includes("settings:manage") === true ||
-    user?.permissions?.includes("schedules:write") === true;
+  const { accessToken, refreshSession, user } = useAuth();
+  const canManage = user?.role === "owner" || user?.permissions?.includes("schedules:write") === true;
+  const today = academyDate(new Date(), user?.academyTimezone ?? "Asia/Kolkata");
 
-  const [holidays, setHolidays] = useState<HolidayItem[]>(INITIAL_HOLIDAYS);
-  const [currentMonth, setCurrentMonth] = useState<Date>(() => new Date(2026, 9, 1)); // October 2026
-  const [sessionHandling, setSessionHandling] = useState<"cancel" | "reschedule">("cancel");
-  const [notifyUsers, setNotifyUsers] = useState(true);
-
-  const [isAddOpen, setIsAddOpen] = useState(false);
-  const [formDate, setFormDate] = useState("2026-10-28");
-  const [formTitle, setFormTitle] = useState("");
-  const [formType, setFormType] = useState<"Full Day" | "Partial Day">("Full Day");
-
+  const [holidays, setHolidays] = useState<Holiday[] | null>(null);
+  const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [month, setMonth] = useState(() => today.slice(0, 7));
+  const [isAddOpen, setIsAddOpen] = useState(false);
+  const [formDate, setFormDate] = useState(today);
+  const [formName, setFormName] = useState("");
 
-  // Month Calendar Days for Left Widget
+  useEffect(() => {
+    if (!accessToken) return;
+    getHolidays(accessToken, refreshSession)
+      .then(setHolidays)
+      .catch((caught: unknown) =>
+        setError(caught instanceof Error ? caught.message : "Could not load holidays."),
+      );
+  }, [accessToken, refreshSession]);
+
+  const byDate = useMemo(
+    () => new Map((holidays ?? []).map((holiday) => [holiday.date, holiday])),
+    [holidays],
+  );
+
   const monthDays = useMemo(() => {
-    const year = currentMonth.getFullYear();
-    const month = currentMonth.getMonth();
-    const firstDay = new Date(year, month, 1).getDay();
-    const daysInMonth = new Date(year, month + 1, 0).getDate();
+    const [year, monthNumber] = month.split("-").map(Number);
+    const firstWeekday = new Date(Date.UTC(year!, monthNumber! - 1, 1)).getUTCDay();
+    const daysInMonth = new Date(Date.UTC(year!, monthNumber!, 0)).getUTCDate();
+    return [
+      ...Array.from({ length: firstWeekday }, () => null),
+      ...Array.from({ length: daysInMonth }, (_, index) => `${month}-${String(index + 1).padStart(2, "0")}`),
+    ];
+  }, [month]);
 
-    const days = [];
-    // Padding before 1st of month
-    for (let i = 0; i < firstDay; i++) {
-      days.push({ day: null, dateStr: null });
-    }
-    // Days in month
-    for (let d = 1; d <= daysInMonth; d++) {
-      const dateStr = `${year}-${String(month + 1).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
-      const holiday = holidays.find((h) => h.date === dateStr);
-      days.push({ day: d, dateStr, holiday });
-    }
-    return days;
-  }, [currentMonth, holidays]);
-
-  function handleAddHolidaySubmit(e: React.FormEvent) {
-    e.preventDefault();
-    if (!formTitle.trim()) return;
-
-    const newH: HolidayItem = {
-      id: `h_${Date.now()}`,
-      date: formDate,
-      title: formTitle.trim(),
-      type: formType,
-      affectedSessions: Math.floor(Math.random() * 8) + 4,
-    };
-
-    setHolidays((prev) => [...prev, newH].sort((a, b) => a.date.localeCompare(b.date)));
-    setNotice(`Holiday "${formTitle}" added. ${newH.affectedSessions} affected sessions marked as ${sessionHandling}.`);
-    setIsAddOpen(false);
-    setFormTitle("");
+  function shiftMonth(by: number) {
+    const [year, monthNumber] = month.split("-").map(Number);
+    const next = new Date(Date.UTC(year!, monthNumber! - 1 + by, 1));
+    setMonth(next.toISOString().slice(0, 7));
   }
 
-  function handleDeleteHoliday(id: string) {
-    setHolidays((prev) => prev.filter((h) => h.id !== id));
-    setNotice("Holiday removed from academy schedule.");
+  function openAdd(date: string) {
+    setFormDate(date);
+    setFormName("");
+    setIsAddOpen(true);
   }
+
+  async function handleAdd(event: FormEvent) {
+    event.preventDefault();
+    if (!accessToken) return;
+    setBusy(true);
+    setError(null);
+    setNotice(null);
+    try {
+      const created = await createHoliday(accessToken, refreshSession, {
+        date: formDate,
+        name: formName.trim(),
+      });
+      setHolidays((current) =>
+        [...(current ?? []), created].sort((a, b) => a.date.localeCompare(b.date)),
+      );
+      setNotice(
+        created.cancelledSessions === 0
+          ? `${created.name} added. No classes were scheduled that day.`
+          : `${created.name} added. ${created.cancelledSessions} ${created.cancelledSessions === 1 ? "class was" : "classes were"} cancelled.`,
+      );
+      setIsAddOpen(false);
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : "Could not add the holiday.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function handleRemove(holiday: Holiday) {
+    if (!accessToken) return;
+    setBusy(true);
+    setError(null);
+    setNotice(null);
+    try {
+      await deleteHoliday(accessToken, refreshSession, holiday.id);
+      setHolidays((current) => (current ?? []).filter((item) => item.id !== holiday.id));
+      setNotice(`${holiday.name} removed. Classes it cancelled stay cancelled.`);
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : "Could not remove the holiday.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const upcoming = (holidays ?? []).filter((holiday) => holiday.date >= today);
+  const past = (holidays ?? []).filter((holiday) => holiday.date < today).reverse();
 
   return (
     <div className="w-full space-y-4">
-      {/* Alert Notice */}
+      {error && (
+        <div role="alert" className="flex items-center justify-between rounded-xl border border-[#f1d8d2] bg-[#fff7f5] px-4 py-3 text-sm text-[#984d3f]">
+          <span>{error}</span>
+          <button type="button" onClick={() => setError(null)} className="text-xs font-semibold hover:underline">Dismiss</button>
+        </div>
+      )}
       {notice && (
         <div role="status" className="flex items-center justify-between rounded-xl border border-[#cce3dd] bg-[#eff8f5] px-4 py-3 text-sm text-[#1d6b31]">
           <span>{notice}</span>
@@ -95,267 +132,202 @@ export default function HolidaysOperationsPage() {
         </div>
       )}
 
-      {/* 2-COLUMN LAYOUT (Screen 6 in Reference Image) */}
       <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-[380px_1fr]">
-        {/* LEFT COLUMN: MONTHLY CALENDAR WIDGET & SETTINGS */}
-        <div className="space-y-4">
-          <div className="rounded-2xl border border-line bg-white p-5 shadow-sm">
-            {/* Header: October 2026 < Today > */}
-            <div className="flex items-center justify-between border-b border-line pb-3">
-              <h4 className="text-sm font-bold text-foreground">
-                {new Intl.DateTimeFormat("en-US", { month: "long", year: "numeric" }).format(currentMonth)}
-              </h4>
-              <div className="flex items-center gap-1">
-                <button
-                  type="button"
-                  onClick={() => setCurrentMonth((prev) => new Date(prev.getFullYear(), prev.getMonth() - 1, 1))}
-                  className="flex size-7 items-center justify-center rounded text-muted hover:bg-[#f1f5f9]"
-                >
-                  <Icon name="chevron-left" size={14} />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setCurrentMonth(new Date())}
-                  className="px-2 py-0.5 text-xs font-semibold text-muted hover:text-foreground"
-                >
-                  Today
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setCurrentMonth((prev) => new Date(prev.getFullYear(), prev.getMonth() + 1, 1))}
-                  className="flex size-7 items-center justify-center rounded text-muted hover:bg-[#f1f5f9]"
-                >
-                  <Icon name="chevron-right" size={14} />
-                </button>
-              </div>
-            </div>
-
-            {/* Days Grid */}
-            <div className="mt-3 grid grid-cols-7 gap-1 text-center text-xs">
-              {["S", "M", "T", "W", "T", "F", "S"].map((d, i) => (
-                <span key={i} className="py-1 text-[11px] font-semibold text-muted">{d}</span>
-              ))}
-              {monthDays.map((item, idx) => {
-                if (!item.day) {
-                  return <div key={idx} className="h-8" />;
-                }
-                const isHoliday = Boolean(item.holiday);
-                const isSelected = item.day === 26;
-                return (
-                  <div
-                    key={idx}
-                    className={`relative flex h-8 flex-col items-center justify-center rounded-lg text-xs font-semibold cursor-pointer transition-colors ${
-                      isSelected
-                        ? "bg-accent text-white shadow-sm"
-                        : isHoliday
-                          ? "bg-[#fee2e2] text-[#b91c1c]"
-                          : "text-foreground hover:bg-[#f8fafb]"
-                    }`}
-                    onClick={() => {
-                      if (item.dateStr) {
-                        setFormDate(item.dateStr);
-                        setIsAddOpen(true);
-                      }
-                    }}
-                  >
-                    <span>{item.day}</span>
-                    {isHoliday && !isSelected && (
-                      <span className="absolute bottom-1 size-1 rounded-full bg-[#ef4444]" />
-                    )}
-                  </div>
-                );
-              })}
-            </div>
-
-            {/* Legend */}
-            <div className="mt-4 flex flex-wrap items-center justify-between border-t border-line pt-3 text-[10px] font-medium text-muted">
-              <span className="flex items-center gap-1.5"><span className="size-2 rounded-full bg-line" /> Working Day</span>
-              <span className="flex items-center gap-1.5"><span className="size-2 rounded-full bg-[#ef4444]" /> Holiday</span>
-              <span className="flex items-center gap-1.5"><span className="size-2 rounded-full bg-[#eab308]" /> Partial Day</span>
-              <span className="flex items-center gap-1.5"><span className="size-2 rounded-full border border-accent" /> Today</span>
+        {/* Month calendar: holidays in red; choose a day to add one. */}
+        <div className="rounded-2xl border border-line bg-white p-5 shadow-sm">
+          <div className="flex items-center justify-between border-b border-line pb-3">
+            <h4 className="text-sm font-bold text-foreground">
+              {new Intl.DateTimeFormat("en-IN", { month: "long", year: "numeric", timeZone: "UTC" }).format(
+                new Date(`${month}-01T00:00:00Z`),
+              )}
+            </h4>
+            <div className="flex items-center gap-1">
+              <button
+                type="button"
+                aria-label="Previous month"
+                onClick={() => shiftMonth(-1)}
+                className="flex size-7 items-center justify-center rounded text-muted hover:bg-[#f1f5f9]"
+              >
+                <Icon name="chevron-left" size={14} />
+              </button>
+              <button
+                type="button"
+                onClick={() => setMonth(today.slice(0, 7))}
+                className="px-2 py-0.5 text-xs font-semibold text-muted hover:text-foreground"
+              >
+                Today
+              </button>
+              <button
+                type="button"
+                aria-label="Next month"
+                onClick={() => shiftMonth(1)}
+                className="flex size-7 items-center justify-center rounded text-muted hover:bg-[#f1f5f9]"
+              >
+                <Icon name="chevron-right" size={14} />
+              </button>
             </div>
           </div>
 
-          {/* HOLIDAY SETTINGS BOX (Screen 6 in Reference Image) */}
-          <div className="rounded-2xl border border-line bg-white p-5 shadow-sm space-y-3.5 text-xs">
-            <h4 className="font-bold text-foreground text-xs uppercase tracking-wider">Holiday Settings ⚙️</h4>
+          <div className="mt-3 grid grid-cols-7 gap-1 text-center text-xs">
+            {["S", "M", "T", "W", "T", "F", "S"].map((day, index) => (
+              <span key={index} aria-hidden="true" className="py-1 text-[11px] font-semibold text-muted">{day}</span>
+            ))}
+            {monthDays.map((date, index) => {
+              if (!date) return <div key={`blank-${index}`} className="h-8" />;
+              const holiday = byDate.get(date);
+              const label = `${formatDay(date)}${holiday ? `, ${holiday.name}` : ""}`;
+              const classes = `relative flex h-8 items-center justify-center rounded-lg text-xs font-semibold ${
+                holiday ? "bg-[#fee2e2] text-[#b91c1c]" : "text-foreground"
+              } ${date === today ? "ring-1 ring-accent" : ""}`;
+              return canManage && !holiday ? (
+                <button
+                  key={date}
+                  type="button"
+                  aria-label={`Add a holiday on ${label}`}
+                  onClick={() => openAdd(date)}
+                  className={`${classes} hover:bg-[#f8fafb]`}
+                >
+                  {Number(date.slice(8))}
+                </button>
+              ) : (
+                <span key={date} title={holiday?.name} aria-label={label} className={classes}>
+                  {Number(date.slice(8))}
+                </span>
+              );
+            })}
+          </div>
 
-            <div>
-              <span className="block text-muted mb-1.5 font-medium">Session handling</span>
-              <div className="space-y-1.5">
-                <label className="flex items-center gap-2 cursor-pointer">
-                  <input
-                    type="radio"
-                    name="sessionHandling"
-                    checked={sessionHandling === "cancel"}
-                    onChange={() => setSessionHandling("cancel")}
-                    className="accent-accent"
-                  />
-                  Cancel sessions (default)
-                </label>
-                <label className="flex items-center gap-2 cursor-pointer">
-                  <input
-                    type="radio"
-                    name="sessionHandling"
-                    checked={sessionHandling === "reschedule"}
-                    onChange={() => setSessionHandling("reschedule")}
-                    className="accent-accent"
-                  />
-                  Mark as rescheduled
-                </label>
-              </div>
-            </div>
-
-            <div className="pt-2 border-t border-line flex items-center justify-between">
-              <span className="text-foreground font-medium">Notify students, coaches and parents</span>
-              <input
-                type="checkbox"
-                checked={notifyUsers}
-                onChange={(e) => setNotifyUsers(e.target.checked)}
-                className="size-4 rounded accent-accent cursor-pointer"
-              />
-            </div>
+          <div className="mt-4 flex flex-wrap items-center gap-4 border-t border-line pt-3 text-[11px] font-medium text-muted">
+            <span className="flex items-center gap-1.5"><span className="size-2 rounded-full bg-[#ef4444]" /> Holiday</span>
+            <span className="flex items-center gap-1.5"><span className="size-2 rounded-full border border-accent" /> Today</span>
           </div>
         </div>
 
-        {/* RIGHT COLUMN: HOLIDAYS TABLE (Screen 6 in Reference Image) */}
-        <div className="rounded-2xl border border-line bg-white shadow-sm overflow-hidden flex flex-col max-h-[calc(100vh-240px)]">
-          <div className="shrink-0 flex items-center justify-between border-b border-line p-4">
+        <div className="flex max-h-[calc(100vh-240px)] flex-col overflow-hidden rounded-2xl border border-line bg-white shadow-sm">
+          <div className="flex shrink-0 items-center justify-between border-b border-line p-4">
             <div>
-              <h3 className="text-base font-bold text-foreground">Academy Holidays & Closures</h3>
-              <p className="text-xs text-muted mt-0.5">Automated session cancellation and notification rules.</p>
+              <h3 className="text-base font-bold text-foreground">Academy holidays</h3>
+              <p className="mt-0.5 text-xs text-muted">
+                Adding a holiday cancels that day’s scheduled classes, and new classes aren’t created on it.
+              </p>
             </div>
             {canManage && (
               <Button
-                className="bg-accent text-white hover:bg-accent-strong shadow-sm font-semibold rounded-xl text-xs h-9"
-                onClick={() => setIsAddOpen(true)}
+                className="h-9 rounded-xl bg-accent text-xs font-semibold text-white shadow-sm hover:bg-accent-strong"
+                onClick={() => openAdd(today)}
               >
                 <Icon name="plus" size={15} />
-                Add Holiday
+                Add holiday
               </Button>
             )}
           </div>
 
-          <div className="overflow-auto flex-1">
-            <table className="w-full min-w-[600px] text-left text-xs">
-              <thead className="sticky top-0 z-10 bg-[#f8fafb] text-[11px] font-semibold uppercase tracking-wider text-muted border-b border-line shadow-xs">
-                <tr>
-                  <th className="px-5 py-3.5">Date</th>
-                  <th className="px-4 py-3.5">Title</th>
-                  <th className="px-4 py-3.5">Type</th>
-                  <th className="px-4 py-3.5">Affected Sessions</th>
-                  <th className="px-5 py-3.5 text-right">Actions</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-line">
-                {holidays.map((h) => {
-                  const dateObj = new Date(h.date);
-                  const dateFmt = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", year: "numeric" }).format(dateObj);
-                  return (
-                    <tr key={h.id} className="hover:bg-[#fbfcfc] transition-colors">
-                      {/* Date */}
-                      <td className="px-5 py-3.5 font-semibold text-foreground">
-                        {dateFmt}
+          <div className="flex-1 overflow-auto">
+            {holidays === null && !error ? (
+              <PageLoader label="Loading holidays…" size={40} className="min-h-[160px] py-6" />
+            ) : holidays !== null && holidays.length === 0 ? (
+              <p className="p-8 text-center text-sm text-muted">
+                No holidays yet. {canManage ? "Add one to close the academy for a day." : ""}
+              </p>
+            ) : (
+              <table className="w-full min-w-[480px] text-left text-xs">
+                <thead className="sticky top-0 z-10 border-b border-line bg-[#f8fafb] text-[11px] font-semibold uppercase tracking-wider text-muted">
+                  <tr>
+                    <th className="px-5 py-3.5">Date</th>
+                    <th className="px-4 py-3.5">Holiday</th>
+                    {canManage && <th className="px-5 py-3.5 text-right">Actions</th>}
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-line">
+                  {[...upcoming, ...past].map((holiday) => (
+                    <tr key={holiday.id} className={holiday.date < today ? "text-muted" : "text-foreground"}>
+                      <td className="px-5 py-3.5 font-semibold">
+                        {formatDay(holiday.date)}
+                        {holiday.date < today && <span className="ml-2 text-[10px] font-medium">Past</span>}
                       </td>
-
-                      {/* Title */}
-                      <td className="px-4 py-3.5 font-medium text-foreground">
-                        {h.title}
-                      </td>
-
-                      {/* Type */}
-                      <td className="px-4 py-3.5 text-muted">
-                        <span className="rounded-md bg-[#f1f5f9] px-2 py-0.5 text-[10px] font-semibold text-[#475569]">
-                          {h.type}
-                        </span>
-                      </td>
-
-                      {/* Affected Sessions */}
-                      <td className="px-4 py-3.5">
-                        <span className="rounded-full bg-[#fee2e2] px-2.5 py-0.5 text-[10px] font-semibold text-[#b91c1c]">
-                          {h.affectedSessions} sessions
-                        </span>
-                      </td>
-
-                      {/* Actions */}
-                      <td className="px-5 py-3.5 text-right">
-                        {canManage && (
-                          <div className="flex items-center justify-end gap-2">
-                            <Button
-                              size="sm"
-                              variant="ghost"
-                              className="h-7 px-2 text-xs text-[#b91c1c] hover:bg-[#fef2f2]"
-                              onClick={() => handleDeleteHoliday(h.id)}
-                            >
-                              Remove
-                            </Button>
-                          </div>
-                        )}
-                      </td>
+                      <td className="px-4 py-3.5 font-medium">{holiday.name}</td>
+                      {canManage && (
+                        <td className="px-5 py-3.5 text-right">
+                          <Button
+                            size="sm"
+                            variant="ghost"
+                            disabled={busy}
+                            className="h-7 px-2 text-xs text-[#b91c1c] hover:bg-[#fef2f2]"
+                            onClick={() => void handleRemove(holiday)}
+                          >
+                            Remove
+                          </Button>
+                        </td>
+                      )}
                     </tr>
-                  );
-                })}
-              </tbody>
-            </table>
+                  ))}
+                </tbody>
+              </table>
+            )}
           </div>
         </div>
       </div>
 
-      {/* ADD HOLIDAY MODAL */}
       {isAddOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm p-4">
-          <div className="w-full max-w-md rounded-2xl border border-line bg-white p-6 shadow-xl animate-in fade-in zoom-in-95">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 backdrop-blur-sm">
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="add-holiday-title"
+            className="w-full max-w-md rounded-2xl border border-line bg-white p-6 shadow-xl"
+          >
             <div className="flex items-center justify-between border-b border-line pb-3">
-              <h3 className="text-base font-bold text-foreground">Add Academy Holiday</h3>
-              <button type="button" onClick={() => setIsAddOpen(false)} className="text-muted hover:text-foreground">✕</button>
+              <h3 id="add-holiday-title" className="text-base font-bold text-foreground">Add holiday</h3>
+              <button
+                type="button"
+                aria-label="Close"
+                onClick={() => setIsAddOpen(false)}
+                className="text-muted hover:text-foreground"
+              >
+                ✕
+              </button>
             </div>
 
-            <form onSubmit={handleAddHolidaySubmit} className="mt-4 space-y-3.5 text-xs">
+            <form onSubmit={handleAdd} className="mt-4 space-y-3.5 text-xs">
               <label className="block font-medium">
-                Holiday Title
+                Name
                 <Input
-                  placeholder="e.g. Diwali Break, Annual Sports Day"
-                  value={formTitle}
-                  onChange={(e) => setFormTitle(e.target.value)}
+                  placeholder="e.g. Diwali, Annual sports day"
+                  value={formName}
+                  onChange={(event) => setFormName(event.target.value)}
+                  maxLength={120}
+                  required
+                  autoFocus
+                  className="mt-1 h-9 text-xs"
+                />
+              </label>
+              <label className="block font-medium">
+                Date
+                <Input
+                  type="date"
+                  value={formDate}
+                  onChange={(event) => setFormDate(event.target.value)}
                   required
                   className="mt-1 h-9 text-xs"
                 />
               </label>
 
-              <div className="grid grid-cols-2 gap-3">
-                <label className="block font-medium">
-                  Date
-                  <Input
-                    type="date"
-                    value={formDate}
-                    onChange={(e) => setFormDate(e.target.value)}
-                    required
-                    className="mt-1 h-9 text-xs"
-                  />
-                </label>
-                <label className="block font-medium">
-                  Closure Type
-                  <select
-                    className="mt-1 h-9 w-full rounded-xl border border-line bg-white px-3 text-xs"
-                    value={formType}
-                    onChange={(e) => setFormType(e.target.value as "Full Day" | "Partial Day")}
-                  >
-                    <option value="Full Day">Full Day Closure</option>
-                    <option value="Partial Day">Partial Day Closure</option>
-                  </select>
-                </label>
-              </div>
+              <p className="rounded-xl border border-line bg-[#f8fafb] p-3 text-muted">
+                Every scheduled class on this day will be cancelled. Classes that already have
+                attendance are kept. Parents and coaches aren’t notified automatically: post a notice
+                if they need to know.
+              </p>
 
-              <div className="rounded-xl border border-line bg-[#f8fafb] p-3 text-muted">
-                <p>⚡ Automatically handles scheduled classes on this date according to your Holiday Settings ({sessionHandling === "cancel" ? "cancel sessions" : "mark as rescheduled"}).</p>
-              </div>
-
-              <div className="flex justify-end gap-2 pt-3 border-t border-line">
+              <div className="flex justify-end gap-2 border-t border-line pt-3">
                 <Button type="button" variant="outline" onClick={() => setIsAddOpen(false)}>
                   Cancel
                 </Button>
-                <Button type="submit" className="bg-accent text-white hover:bg-accent-strong" disabled={!formTitle.trim()}>
-                  Save Holiday
+                <Button
+                  type="submit"
+                  className="bg-accent text-white hover:bg-accent-strong"
+                  disabled={busy || !formName.trim() || !formDate}
+                >
+                  {busy ? "Adding holiday…" : "Add holiday and cancel classes"}
                 </Button>
               </div>
             </form>
