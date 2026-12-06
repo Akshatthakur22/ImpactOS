@@ -3,17 +3,9 @@ import {
   AnnouncementRepositoryError,
   type AnnouncementsRepository,
 } from "../../db/announcements.repository.js";
+import { DomainError } from "../../errors.js";
 
-export class AnnouncementError extends Error {
-  constructor(
-    readonly status: number,
-    readonly code: string,
-    message: string,
-  ) {
-    super(message);
-    this.name = "AnnouncementError";
-  }
-}
+export class AnnouncementError extends DomainError {}
 
 function translateError(error: unknown): never {
   if (error instanceof AnnouncementError) throw error;

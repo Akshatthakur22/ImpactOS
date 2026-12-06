@@ -5,43 +5,34 @@ import express, { type ErrorRequestHandler, type Express } from "express";
 import { rateLimit } from "express-rate-limit";
 import helmet from "helmet";
 import { ZodError } from "zod";
-import { AuthError, type SportDeskAuthService } from "./modules/auth/auth.service.js";
+import { DomainError } from "./errors.js";
+import type { SportDeskAuthService } from "./modules/auth/auth.service.js";
+import type { SportDeskPasswordResetService } from "./modules/auth/password-reset.service.js";
 import { requirePermission } from "./modules/auth/authorization.js";
 import { createAuthRouter } from "./modules/auth/auth.routes.js";
 import { createAcademyRouter } from "./modules/academy/academy.routes.js";
-import { AcademyError, type SportDeskAcademyService } from "./modules/academy/academy.service.js";
+import type { SportDeskAcademyService } from "./modules/academy/academy.service.js";
 import { createOperationsRouter } from "./modules/operations/operations.routes.js";
-import {
-  OperationsError,
-  type SportDeskOperationsService,
-} from "./modules/operations/operations.service.js";
+import type { SportDeskOperationsService } from "./modules/operations/operations.service.js";
 import { createParentsRouter } from "./modules/parents/parents.routes.js";
-import { ParentError, type SportDeskParentsService } from "./modules/parents/parents.service.js";
+import type { SportDeskParentsService } from "./modules/parents/parents.service.js";
 import type { SportDeskDashboardService } from "./modules/dashboard/dashboard.service.js";
 import { createFinanceRouter } from "./modules/finance/finance.routes.js";
 import { FinanceError, type SportDeskFinanceService } from "./modules/finance/finance.service.js";
 import { createAnnouncementsRouter } from "./modules/announcements/announcements.routes.js";
-import {
-  AnnouncementError,
-  type SportDeskAnnouncementsService,
-} from "./modules/announcements/announcements.service.js";
+import type { SportDeskAnnouncementsService } from "./modules/announcements/announcements.service.js";
 import { createAdmissionsRouter } from "./modules/admissions/admissions.routes.js";
-import {
-  AdmissionsError,
-  type SportDeskAdmissionsService,
-} from "./modules/admissions/admissions.service.js";
+import type { SportDeskAdmissionsService } from "./modules/admissions/admissions.service.js";
 import { createUsersRouter } from "./modules/users/users.routes.js";
-import { UsersError, type SportDeskUsersService } from "./modules/users/users.service.js";
+import type { SportDeskUsersService } from "./modules/users/users.service.js";
 import { createPushRouter } from "./modules/push/push.routes.js";
-import { PushError, type SportDeskPushService } from "./modules/push/push.service.js";
+import type { SportDeskPushService } from "./modules/push/push.service.js";
 import { createProgressRouter } from "./modules/progress/progress.routes.js";
-import {
-  ProgressError,
-  type SportDeskProgressService,
-} from "./modules/progress/progress.service.js";
+import type { SportDeskProgressService } from "./modules/progress/progress.service.js";
 
 export type AppOptions = {
   auth: SportDeskAuthService;
+  passwordReset?: SportDeskPasswordResetService;
   academy?: SportDeskAcademyService;
   operations?: SportDeskOperationsService;
   parents?: SportDeskParentsService;
@@ -198,6 +189,7 @@ export function createApp(options: AppOptions): Express {
     "/api/v1/auth",
     createAuthRouter({
       auth: options.auth,
+      passwordReset: options.passwordReset,
       webOrigin: options.webOrigin,
       secureCookies: options.secureCookies,
       sessionTtlDays: options.sessionTtlDays,
@@ -291,64 +283,11 @@ export function createApp(options: AppOptions): Express {
       });
       return;
     }
-    if (error instanceof AuthError) {
+    // FinanceError is not (yet) a DomainError; the finance module is handled separately.
+    if (error instanceof DomainError || error instanceof FinanceError) {
       response.status(error.status).json({
         error: { code: error.code, message: error.message, requestId },
       });
-      return;
-    }
-    if (error instanceof AcademyError) {
-      response.status(error.status).json({
-        error: { code: error.code, message: error.message, requestId },
-      });
-      return;
-    }
-    if (error instanceof OperationsError) {
-      response.status(error.status).json({
-        error: { code: error.code, message: error.message, requestId },
-      });
-      return;
-    }
-    if (error instanceof ParentError) {
-      response.status(error.status).json({
-        error: { code: error.code, message: error.message, requestId },
-      });
-      return;
-    }
-    if (error instanceof FinanceError) {
-      response.status(error.status).json({
-        error: { code: error.code, message: error.message, requestId },
-      });
-      return;
-    }
-    if (error instanceof AnnouncementError) {
-      response.status(error.status).json({
-        error: { code: error.code, message: error.message, requestId },
-      });
-      return;
-    }
-    if (error instanceof AdmissionsError) {
-      response.status(error.status).json({
-        error: { code: error.code, message: error.message, requestId },
-      });
-      return;
-    }
-    if (error instanceof UsersError) {
-      response.status(error.status).json({
-        error: { code: error.code, message: error.message, requestId },
-      });
-      return;
-    }
-    if (error instanceof PushError) {
-      response.status(error.status).json({
-        error: { code: error.code, message: error.message, requestId },
-      });
-      return;
-    }
-    if (error instanceof ProgressError) {
-      response
-        .status(error.status)
-        .json({ error: { code: error.code, message: error.message, requestId } });
       return;
     }
     if (error instanceof SyntaxError && "body" in error) {

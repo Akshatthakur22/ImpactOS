@@ -46,18 +46,3 @@ export function academyLocalDateTimeToUtc(date: string, time: string, timeZone: 
   return result;
 }
 
-export function utcToAcademyLocalInput(value: string, timeZone: string): string {
-  const formatter = new Intl.DateTimeFormat("en-CA", {
-    timeZone,
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-    hour: "2-digit",
-    minute: "2-digit",
-    hourCycle: "h23",
-  });
-  const parts = Object.fromEntries(
-    formatter.formatToParts(new Date(value)).map(({ type, value: part }) => [type, part]),
-  );
-  return `${parts.year}-${parts.month}-${parts.day}T${parts.hour}:${parts.minute}`;
-}

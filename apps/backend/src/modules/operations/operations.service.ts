@@ -18,17 +18,9 @@ import {
 import { passwordHasher } from "../auth/password.js";
 import { logEmailFailure } from "../email/smtp-mailer.js";
 import type { AccountWelcomeEmail } from "../email/templates.js";
+import { DomainError } from "../../errors.js";
 
-export class OperationsError extends Error {
-  constructor(
-    readonly status: number,
-    readonly code: string,
-    message: string,
-  ) {
-    super(message);
-    this.name = "OperationsError";
-  }
-}
+export class OperationsError extends DomainError {}
 
 function translateError(error: unknown): never {
   if (error instanceof OperationsError) throw error;
@@ -63,7 +55,7 @@ function translateError(error: unknown): never {
       );
     }
     if (error.code === "COACH_NOT_CHECKED_IN") {
-      throw new OperationsError(409, error.code, "Check in to this class before checking out.");
+      throw new OperationsError(409, error.code, "Check in to this class first.");
     }
     if (error.code === "BRANCH_LOCATION_NOT_CONFIGURED") {
       throw new OperationsError(

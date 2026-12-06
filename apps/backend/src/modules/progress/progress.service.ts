@@ -2,16 +2,9 @@ import type { RecordProgressRequest } from "@sportdesk/contracts";
 import type { CoachStudentFeedbackRequest } from "@sportdesk/contracts";
 import type { ProgressRepository } from "../../db/progress.repository.js";
 import { ProgressRepositoryError } from "../../db/progress.repository.js";
+import { DomainError } from "../../errors.js";
 
-export class ProgressError extends Error {
-  constructor(
-    readonly status: number,
-    readonly code: string,
-    message: string,
-  ) {
-    super(message);
-  }
-}
+export class ProgressError extends DomainError {}
 
 function translate(error: unknown): never {
   if (error instanceof ProgressRepositoryError) {

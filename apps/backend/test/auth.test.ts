@@ -113,10 +113,10 @@ describe("authentication API", () => {
     const { app } = makeHarness();
     const responses = await Promise.all(
       Array.from({ length: 11 }, () =>
-        request(app).post("/api/v1/auth/login").send({
+        request(app).post("/api/v1/auth/login").set("Origin", webOrigin).send({
           email: "missing@impactfit.example",
           password: "incorrect-password",
-          clientType: "mobile",
+          clientType: "web",
         }),
       ),
     );
@@ -150,39 +150,58 @@ describe("authentication API", () => {
     expect(me.body.data.email).toBe("owner@impactfit.example");
   });
 
-  it("rotates mobile refresh tokens, rejects replay, and revokes the access session on logout", async () => {
+  it("rotates the refresh cookie, rejects replay, and revokes the access session on logout", async () => {
     const { app } = makeHarness();
-    const login = await request(app).post("/api/v1/auth/login").send({
+    const cookieOf = (response: request.Response) =>
+      String(response.headers["set-cookie"]?.[0] ?? "").split(";")[0]!;
+    const login = await request(app).post("/api/v1/auth/login").set("Origin", webOrigin).send({
       email: "owner@impactfit.example",
       password: "correct-password",
-      clientType: "mobile",
+      clientType: "web",
     });
     expect(login.status).toBe(200);
-    const originalRefreshToken = login.body.data.refreshToken as string;
+    const originalCookie = cookieOf(login);
+    expect(originalCookie).toMatch(/^sportdesk_refresh=.{32,}/);
 
-    const renewed = await request(app).post("/api/v1/auth/refresh").send({
-      clientType: "mobile",
-      refreshToken: originalRefreshToken,
-    });
+    const renewed = await request(app)
+      .post("/api/v1/auth/refresh")
+      .set("Origin", webOrigin)
+      .set("Cookie", originalCookie)
+      .send({ clientType: "web" });
     expect(renewed.status).toBe(200);
-    expect(renewed.body.data.refreshToken).not.toBe(originalRefreshToken);
+    expect(renewed.body.data.refreshToken).toBeUndefined();
+    const renewedCookie = cookieOf(renewed);
+    expect(renewedCookie).not.toBe(originalCookie);
 
-    const replay = await request(app).post("/api/v1/auth/refresh").send({
-      clientType: "mobile",
-      refreshToken: originalRefreshToken,
-    });
+    const replay = await request(app)
+      .post("/api/v1/auth/refresh")
+      .set("Origin", webOrigin)
+      .set("Cookie", originalCookie)
+      .send({ clientType: "web" });
     expect(replay.status).toBe(401);
 
-    const logout = await request(app).post("/api/v1/auth/logout").send({
-      clientType: "mobile",
-      refreshToken: renewed.body.data.refreshToken,
-    });
+    const logout = await request(app)
+      .post("/api/v1/auth/logout")
+      .set("Origin", webOrigin)
+      .set("Cookie", renewedCookie)
+      .send({ clientType: "web" });
     expect(logout.status).toBe(204);
 
     const me = await request(app)
       .get("/api/v1/auth/me")
       .set("Authorization", `Bearer ${renewed.body.data.accessToken}`);
     expect(me.status).toBe(401);
+  });
+
+  it("no longer accepts the retired mobile sign-in, which put the refresh token in the body", async () => {
+    const { app } = makeHarness();
+    const login = await request(app).post("/api/v1/auth/login").set("Origin", webOrigin).send({
+      email: "owner@impactfit.example",
+      password: "correct-password",
+      clientType: "mobile",
+    });
+    expect(login.status).toBe(400);
+    expect(login.body.error.code).toBe("VALIDATION_ERROR");
   });
 
   it("requires a trusted browser origin and does not reveal whether an account exists", async () => {
@@ -193,10 +212,10 @@ describe("authentication API", () => {
       .send({ email: "owner@impactfit.example", password: "correct-password", clientType: "web" });
     expect(invalidOrigin.status).toBe(403);
 
-    const badLogin = await request(app).post("/api/v1/auth/login").send({
+    const badLogin = await request(app).post("/api/v1/auth/login").set("Origin", webOrigin).send({
       email: "nobody@impactfit.example",
       password: "wrong-password",
-      clientType: "mobile",
+      clientType: "web",
     });
     expect(badLogin.status).toBe(401);
     expect(badLogin.body.error.message).toBe("Email or password is incorrect.");
@@ -204,10 +223,10 @@ describe("authentication API", () => {
 
   it("keeps the admin overview owner-only", async () => {
     const { app } = makeHarness("staff");
-    const login = await request(app).post("/api/v1/auth/login").send({
+    const login = await request(app).post("/api/v1/auth/login").set("Origin", webOrigin).send({
       email: "owner@impactfit.example",
       password: "correct-password",
-      clientType: "mobile",
+      clientType: "web",
     });
     const response = await request(app)
       .get("/api/v1/admin/overview")
@@ -217,10 +236,10 @@ describe("authentication API", () => {
 
   it("lets a parent change their password and sign in with the new one", async () => {
     const { app } = makeHarness("parent");
-    const login = await request(app).post("/api/v1/auth/login").send({
+    const login = await request(app).post("/api/v1/auth/login").set("Origin", webOrigin).send({
       email: "owner@impactfit.example",
       password: "correct-password",
-      clientType: "mobile",
+      clientType: "web",
     });
     expect(login.status).toBe(200);
 
@@ -234,10 +253,10 @@ describe("authentication API", () => {
     expect(changed.status).toBe(200);
     expect(changed.body.data.updated).toBe(true);
 
-    const signedIn = await request(app).post("/api/v1/auth/login").send({
+    const signedIn = await request(app).post("/api/v1/auth/login").set("Origin", webOrigin).send({
       email: "owner@impactfit.example",
       password: "new-secure-parent-password-2026",
-      clientType: "mobile",
+      clientType: "web",
     });
     expect(signedIn.status).toBe(200);
   });

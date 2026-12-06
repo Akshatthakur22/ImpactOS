@@ -6,6 +6,8 @@ import request from "supertest";
 import type { Database } from "../src/db/client.js";
 import { createUsersRepository } from "../src/db/users.repository.js";
 import { createUsersService } from "../src/modules/users/users.service.js";
+import { createPasswordResetRepository } from "../src/db/password-reset.repository.js";
+import { createPasswordResetService } from "../src/modules/auth/password-reset.service.js";
 import { createApp } from "../src/app.js";
 import type { SportDeskAuthService } from "../src/modules/auth/auth.service.js";
 import type { PublicUser } from "@sportdesk/contracts";
@@ -18,16 +20,14 @@ describe("staff lifecycle and password recovery", () => {
   const db = drizzlePGlite(database) as unknown as Database;
   const repository = createUsersRepository(db);
   let deliveredUrl = "";
-  const users = createUsersService(
-    repository,
-    { hash: async (value) => `hash:${value}` },
-    {
-      webOrigin: "https://academy.example",
-      sendPasswordResetEmail: async ({ resetUrl }) => {
-        deliveredUrl = resetUrl;
-      },
+  const hasher = { hash: async (value: string) => `hash:${value}` };
+  const users = createUsersService(repository, hasher, {});
+  const passwordReset = createPasswordResetService(createPasswordResetRepository(db), hasher, {
+    webOrigin: "https://academy.example",
+    sendPasswordResetEmail: async ({ resetUrl }) => {
+      deliveredUrl = resetUrl;
     },
-  );
+  });
   const owner: PublicUser = {
     id: ownerId,
     academyId,
@@ -53,6 +53,7 @@ describe("staff lifecycle and password recovery", () => {
       },
     } as unknown as SportDeskAuthService,
     users,
+    passwordReset,
     webOrigin: "http://localhost:3000",
     secureCookies: false,
     sessionTtlDays: 30,
@@ -134,13 +135,13 @@ describe("staff lifecycle and password recovery", () => {
   });
 
   it("sends hashed, expiring reset tokens and accepts them once while revoking sessions", async () => {
-    await users.requestPasswordReset("owner@account.test");
+    await passwordReset.requestPasswordReset("owner@account.test");
     expect(deliveredUrl).toContain("https://academy.example/reset-password?token=");
     const token = new URL(deliveredUrl).searchParams.get("token");
     expect(token).toBeTruthy();
-    const changed = await users.resetPassword(token!, "a-new-strong-password");
+    const changed = await passwordReset.resetPassword(token!, "a-new-strong-password");
     expect(changed.message).toContain("updated");
-    await expect(users.resetPassword(token!, "another-strong-password")).rejects.toMatchObject({
+    await expect(passwordReset.resetPassword(token!, "another-strong-password")).rejects.toMatchObject({
       code: "INVALID_RESET_TOKEN",
     });
     const rows = await database.query<{ password_hash: string }>(

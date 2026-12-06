@@ -7,17 +7,9 @@ import {
   type PublicUser,
 } from "@sportdesk/contracts";
 import type { AuthRepository, UserWithAcademy } from "../../db/auth.repository.js";
+import { DomainError } from "../../errors.js";
 
-export class AuthError extends Error {
-  constructor(
-    readonly status: number,
-    readonly code: string,
-    message: string,
-  ) {
-    super(message);
-    this.name = "AuthError";
-  }
-}
+export class AuthError extends DomainError {}
 
 type PasswordVerifier = {
   verify(encodedHash: string, password: string): Promise<boolean>;
@@ -123,7 +115,7 @@ export function createAuthService(options: AuthServiceOptions) {
       };
     },
 
-    async refresh(refreshToken: string, _clientType: ClientType): Promise<IssuedAuth> {
+    async refresh(refreshToken: string): Promise<IssuedAuth> {
       if (refreshToken.length < 32 || refreshToken.length > 256) {
         throw new AuthError(401, "INVALID_SESSION", "Session is invalid or expired.");
       }

@@ -1094,6 +1094,11 @@ export const trainingSessions = pgTable(
       .references(() => academies.id, { onDelete: "restrict" }),
     batchId: uuid("batch_id").notNull(),
     scheduleId: uuid("schedule_id"),
+    /**
+     * Where this class takes place, copied from its schedule when the class is created (like
+     * `venue`), so moving a schedule to another branch does not rewrite where past classes were.
+     */
+    branchId: uuid("branch_id"),
     startsAt: timestamp("starts_at", { withTimezone: true, mode: "date" }).notNull(),
     endsAt: timestamp("ends_at", { withTimezone: true, mode: "date" }).notNull(),
     venue: varchar("venue", { length: 160 }),
@@ -1117,6 +1122,11 @@ export const trainingSessions = pgTable(
       name: "training_sessions_schedule_academy_fk",
       columns: [table.scheduleId, table.academyId],
       foreignColumns: [batchSchedules.id, batchSchedules.academyId],
+    }).onDelete("restrict"),
+    foreignKey({
+      name: "training_sessions_branch_academy_fk",
+      columns: [table.branchId, table.academyId],
+      foreignColumns: [academyBranches.id, academyBranches.academyId],
     }).onDelete("restrict"),
     foreignKey({
       name: "training_sessions_created_by_academy_fk",
@@ -1374,4 +1384,3 @@ export const attendanceRecordsRelations = relations(attendanceRecords, ({ one, m
   corrections: many(attendanceCorrections),
 }));
 
-export type UserRow = typeof users.$inferSelect;

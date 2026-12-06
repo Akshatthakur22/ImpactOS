@@ -14,17 +14,9 @@ import type {
   UpdateStudentRequest,
 } from "@sportdesk/contracts";
 import { AcademyRepositoryError, type AcademyRepository } from "../../db/academy.repository.js";
+import { DomainError } from "../../errors.js";
 
-export class AcademyError extends Error {
-  constructor(
-    readonly status: number,
-    readonly code: string,
-    message: string,
-  ) {
-    super(message);
-    this.name = "AcademyError";
-  }
-}
+export class AcademyError extends DomainError {}
 
 function getDatabaseErrorCode(error: unknown): string | undefined {
   if (typeof error !== "object" || error === null) return undefined;
