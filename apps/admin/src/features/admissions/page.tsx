@@ -21,6 +21,7 @@ import {
   getAdmissionsOverview,
 } from "@/lib/admissions-api";
 import { getAcademyCatalog } from "@/lib/academy-api";
+import { PageLoader } from "@/components/brand/page-loader";
 
 const statuses: InquiryStatus[] = [
   "new",
@@ -550,7 +551,7 @@ export default function AdmissionsPage() {
             </p>
           </div>
           {loading ? (
-            <p className="p-6 text-sm text-muted">Loading admissions…</p>
+            <PageLoader label="Loading admissions…" size={48} className="min-h-[160px]" />
           ) : inquiries.length ? (
             <ul className="divide-y divide-line">
               {inquiries.map((inquiry) => (
@@ -605,9 +606,7 @@ export default function AdmissionsPage() {
 
         <section className="min-w-0 space-y-5">
           {detailLoading ? (
-            <div className="rounded-2xl border border-line bg-white p-8 text-sm text-muted">
-              Loading inquiry history…
-            </div>
+            <PageLoader label="Loading inquiry history…" size={48} className="min-h-[160px]" />
           ) : selected ? (
             <>
               <article className="rounded-2xl border border-line bg-white p-5 shadow-sm sm:p-6">

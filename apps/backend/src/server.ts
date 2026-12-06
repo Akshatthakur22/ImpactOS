@@ -139,7 +139,7 @@ const app = createApp({
 });
 
 const server = app.listen(env.PORT, () => {
-  console.log(`SportDesk API listening on port ${env.PORT}.`);
+  console.log(`Sport Desk API listening on port ${env.PORT}.`);
   // One line that answers "is email / push turned on?" from `docker compose logs api`.
   console.log(
     JSON.stringify({

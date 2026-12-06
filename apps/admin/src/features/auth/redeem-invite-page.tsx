@@ -89,7 +89,7 @@ export default function RedeemInvitePage() {
         <p className="sd-eyebrow text-accent">Parent access</p>
         <h1 className="mt-3 text-2xl font-semibold tracking-[-0.03em]">Link your child</h1>
         <p className="mt-2 text-sm leading-6 text-text-secondary">
-          Enter the one-time code from your academy. If you already have a SportDesk parent
+          Enter the one-time code from your academy. If you already have a Sport Desk parent
           account, use your existing password.
         </p>
         <form onSubmit={handleSubmit} className="mt-6 space-y-4">

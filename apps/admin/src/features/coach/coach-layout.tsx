@@ -2,7 +2,11 @@
 
 import { useEffect, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
-import { PortalShell, type PortalNavItem } from "@/features/portal/portal-shell";
+import {
+  PortalShell,
+  PortalShellLoading,
+  type PortalNavItem,
+} from "@/features/portal/portal-shell";
 import { Notice } from "@/features/portal/portal-ui";
 import { RoleGate } from "@/features/portal/role-gate";
 import { CoachProvider, useCoach } from "./coach-provider";
@@ -142,7 +146,10 @@ function CoachFrame({ children }: { children: ReactNode }) {
 
 export function CoachLayout({ children }: { children: ReactNode }) {
   return (
-    <RoleGate role="coach">
+    <RoleGate
+      role="coach"
+      fallback={<PortalShellLoading navItems={coachNav} noticesHref="/coach/notices" label="Opening your classes…" />}
+    >
       {(user) => (
         <CoachProvider user={user}>
           <CoachFrame>{children}</CoachFrame>

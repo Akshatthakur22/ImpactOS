@@ -10,7 +10,7 @@ const MAX_ACCURACY_METERS = 100;
 export function getCheckInPosition(): Promise<CoachCheckInRequest> {
   return new Promise((resolve, reject) => {
     if (typeof window !== "undefined" && !window.isSecureContext) {
-      reject(new Error("Location needs a secure (https) connection. Open SportDesk over https."));
+      reject(new Error("Location needs a secure (https) connection. Open Sport Desk over https."));
       return;
     }
     if (!("geolocation" in navigator)) {
@@ -34,7 +34,7 @@ export function getCheckInPosition(): Promise<CoachCheckInRequest> {
         if (error.code === error.PERMISSION_DENIED) {
           reject(
             new Error(
-              "Location access is off for SportDesk. Allow location in your browser or phone settings so the academy can confirm you’re at the branch.",
+              "Location access is off for Sport Desk. Allow location in your browser or phone settings so the academy can confirm you’re at the branch.",
             ),
           );
         } else if (error.code === error.TIMEOUT) {

@@ -114,8 +114,8 @@ export function WorkspaceModule({
                 tabIndex={activeTab === tab.id ? 0 : -1}
                 className={`flex items-center gap-2 whitespace-nowrap border-b-2 px-3.5 py-2.5 text-[13px] transition-colors sm:px-4 ${
                   activeTab === tab.id
-                    ? "border-[#007AFF] font-semibold text-[#007AFF]"
-                    : "border-transparent text-[#6E6E73] hover:text-[#1D1D1F]"
+                    ? "border-accent font-semibold text-accent"
+                    : "border-transparent text-[#6E6E73] hover:text-foreground"
                 }`}
               >
                 {tab.icon}

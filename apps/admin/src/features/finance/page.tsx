@@ -31,6 +31,8 @@ import {
 } from "@/lib/finance-api";
 import { useAuth } from "@/hooks/use-auth";
 import { getAcademySettings } from "@/lib/settings-api";
+import { PageLoader } from "@/components/brand/page-loader";
+import { BrandError, BrandSuccess } from "@/components/brand/animations";
 
 type FinanceTab = "fees" | "expenses";
 
@@ -530,17 +532,19 @@ export default function FinancePage({ initialTab = "fees" }: { initialTab?: Fina
         {error && (
           <div
             role="alert"
-            className="mt-6 rounded-xl border border-[#f1d8d2] bg-[#fff7f5] px-4 py-3 text-sm text-[#984d3f]"
+            className="mt-6 flex items-start gap-3 rounded-xl border border-[#f1d8d2] bg-[#fff7f5] px-4 py-3 text-sm text-[#984d3f]"
           >
-            {error}
+            <BrandError key={error} size={22} className="mt-px shrink-0" />
+            <span>{error}</span>
           </div>
         )}
         {notice && (
           <div
             role="status"
-            className="mt-6 rounded-xl border border-[#cce3dd] bg-[#eff8f5] px-4 py-3 text-sm text-accent"
+            className="mt-6 flex items-center gap-3 rounded-xl border border-[#cce3dd] bg-[#eff8f5] px-4 py-3 text-sm text-[#1d6b31]"
           >
-            {notice}
+            <BrandSuccess key={notice} size={26} className="-my-1 shrink-0" />
+            <span>{notice}</span>
           </div>
         )}
 
@@ -778,9 +782,7 @@ export default function FinancePage({ initialTab = "fees" }: { initialTab?: Fina
               </div>
 
               {loading ? (
-                <p className="mt-6 rounded-xl bg-[#f5f7f7] px-4 py-6 text-sm text-muted">
-                  Loading finance records…
-                </p>
+                <PageLoader label="Loading finance records…" size={48} className="min-h-[160px]" />
               ) : charges.length === 0 ? (
                 <p className="mt-6 rounded-xl bg-[#f5f7f7] px-4 py-6 text-sm text-muted">
                   No invoices match this view.
@@ -803,7 +805,7 @@ export default function FinancePage({ initialTab = "fees" }: { initialTab?: Fina
                             </p>
                           </div>
                           <span
-                            className={`rounded-full px-2.5 py-1 text-xs font-semibold ${charge.status === "voided" ? "bg-[#f1f3f4] text-muted" : open ? "bg-[#fff4e3] text-[#8b641e]" : "bg-[#eff8f5] text-accent"}`}
+                            className={`rounded-full px-2.5 py-1 text-xs font-semibold ${charge.status === "voided" ? "bg-[#f1f3f4] text-muted" : open ? "bg-[#fff4e3] text-[#8b641e]" : "bg-[#eff8f5] text-[#1d6b31]"}`}
                           >
                             {charge.status === "voided"
                               ? "Voided"
@@ -1106,9 +1108,7 @@ export default function FinancePage({ initialTab = "fees" }: { initialTab?: Fina
                 />
               </div>
               {loading ? (
-                <p className="mt-6 rounded-xl bg-[#f5f7f7] px-4 py-6 text-sm text-muted">
-                  Loading expenses…
-                </p>
+                <PageLoader label="Loading expenses…" size={48} className="min-h-[160px]" />
               ) : expenses.length === 0 ? (
                 <p className="mt-6 rounded-xl bg-[#f5f7f7] px-4 py-6 text-sm text-muted">
                   No expenses match this period.

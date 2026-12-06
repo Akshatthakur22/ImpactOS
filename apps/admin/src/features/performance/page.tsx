@@ -8,6 +8,7 @@ import { PageHeader } from "@/components/layout/page-header";
 import { useAuth } from "@/hooks/use-auth";
 import { getAllAttendance, getProgressEntries } from "@/lib/operations-api";
 import { getAcademySettings } from "@/lib/settings-api";
+import { PageLoader } from "@/components/brand/page-loader";
 
 type StudentSummary = {
   studentId: string;
@@ -199,7 +200,7 @@ export default function PerformancePage() {
             marks; excused records are excluded.
           </p>
         </div>
-        {loading ? <p className="p-6 text-sm text-muted">Loading attendance data…</p> : null}
+        {loading ? <PageLoader label="Loading attendance data…" size={48} className="min-h-[160px]" /> : null}
         {!loading && students.length === 0 ? (
           <p className="p-6 text-sm text-muted">No attendance has been recorded for this period.</p>
         ) : null}

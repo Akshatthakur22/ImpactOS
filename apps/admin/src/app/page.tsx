@@ -1,20 +1,16 @@
-"use client";
+import { HomeRedirect } from "@/features/launch/home-redirect";
+import { LAUNCH_REDIRECT_SCRIPT } from "@/lib/launch-state";
 
-import { useEffect } from "react";
-import { useRouter } from "next/navigation";
-import { useAuth } from "@/hooks/use-auth";
-import { homePathForRole } from "@/lib/role-home";
-import { PortalSplash } from "@/features/portal/portal-splash";
-
-/** Start URL for the installed app: send each signed-in role to its own workspace. */
+/**
+ * Start URL of the installed app. A returning user is sent to their workspace by a tiny inline
+ * script before any JavaScript bundle loads; everyone else sees the launch screen while the
+ * session is checked.
+ */
 export default function HomePage() {
-  const router = useRouter();
-  const { loading, user } = useAuth();
-
-  useEffect(() => {
-    if (loading) return;
-    router.replace(user ? homePathForRole(user.role) : "/login");
-  }, [loading, user, router]);
-
-  return <PortalSplash label="Opening SportDesk…" />;
+  return (
+    <>
+      <script dangerouslySetInnerHTML={{ __html: LAUNCH_REDIRECT_SCRIPT }} />
+      <HomeRedirect />
+    </>
+  );
 }

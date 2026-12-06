@@ -1,5 +1,1 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <rect width="512" height="512" rx="112" fill="#133c3b"/>
-  <circle cx="430" cy="82" r="150" fill="none" stroke="#ffffff" stroke-opacity="0.09" stroke-width="10"/>
-  <text x="256" y="300" text-anchor="middle" font-family="-apple-system, 'Helvetica Neue', Arial, sans-serif" font-size="168" font-weight="800" fill="#ffffff" letter-spacing="-4">SD</text>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256"><title>Sport Desk</title><g transform="translate(-24.48 -23.3) scale(1.182)"><path transform="translate(0 0) scale(1)" fill="#E04E39" fill-rule="evenodd" d="M40 24 H124 A104 104 0 0 1 124 232 H40 A10 10 0 0 1 30 222 V34 A10 10 0 0 1 40 24 Z M178 54 H112 A45 45 0 0 0 112 144 H142 A13 13 0 0 1 142 170 H66 L66 202 H142 A45 45 0 0 0 142 112 H112 A13 13 0 0 1 112 86 H178 Z"/></g></svg>

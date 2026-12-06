@@ -6,6 +6,7 @@ import { Icon } from "@/components/ui/icon";
 import { useAuth } from "@/hooks/use-auth";
 import { getAnnouncements } from "@/lib/announcements-api";
 import type { AdminAnnouncement } from "@sportdesk/contracts";
+import { PageLoader } from "@/components/brand/page-loader";
 
 type NotificationItem = {
   id: string;
@@ -86,8 +87,8 @@ export function NotificationPopover() {
             ? "bg-[#34C759]/10 text-[#34C759]"
             : "bg-[#FF9500]/10 text-[#FF9500]",
         icon: "megaphone",
-        iconBg: "bg-[#007AFF]/10",
-        iconColor: "text-[#007AFF]",
+        iconBg: "bg-accent/10",
+        iconColor: "text-accent",
       }));
 
       // Standard operational real-time system alerts
@@ -102,10 +103,10 @@ export function NotificationPopover() {
           unread: !readIds.has("activity-welcome"),
           link: "/operations?section=calendar",
           badge: "Operations",
-          badgeColor: "bg-[#007AFF]/10 text-[#007AFF]",
+          badgeColor: "bg-accent/10 text-accent",
           icon: "calendar",
-          iconBg: "bg-[#007AFF]/10",
-          iconColor: "text-[#007AFF]",
+          iconBg: "bg-accent/10",
+          iconColor: "text-accent",
         },
         {
           id: "activity-attendance",
@@ -212,10 +213,10 @@ export function NotificationPopover() {
         aria-label="Notifications"
         aria-expanded={open}
         onClick={() => setOpen((prev) => !prev)}
-        className={`relative grid h-8 w-8 place-items-center rounded-xl transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007AFF] ${
+        className={`relative grid h-8 w-8 place-items-center rounded-xl transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
           open
-            ? "bg-[#007AFF]/10 text-[#007AFF]"
-            : "text-[#6E6E73] hover:bg-[#F5F5F7] hover:text-[#1D1D1F]"
+            ? "bg-accent/10 text-accent"
+            : "text-[#6E6E73] hover:bg-surface-secondary hover:text-foreground"
         }`}
       >
         <Icon name="megaphone" size={16} />
@@ -233,13 +234,13 @@ export function NotificationPopover() {
           {/* Header */}
           <div className="flex items-center justify-between border-b border-[#E5E5EA] px-4 py-3.5">
             <div className="flex items-center gap-2">
-              <h2 className="text-[14px] font-bold text-[#1D1D1F]">Notifications & Notices</h2>
+              <h2 className="text-[14px] font-bold text-foreground">Notifications & Notices</h2>
               {unreadCount > 0 ? (
                 <span className="rounded-full bg-[#FF3B30]/10 px-2 py-0.5 text-[10px] font-bold text-[#FF3B30]">
                   {unreadCount} new
                 </span>
               ) : (
-                <span className="rounded-full bg-[#F5F5F7] px-2 py-0.5 text-[10px] font-semibold text-[#8E8E93]">
+                <span className="rounded-full bg-surface-secondary px-2 py-0.5 text-[10px] font-semibold text-[#8E8E93]">
                   0 unread
                 </span>
               )}
@@ -248,7 +249,7 @@ export function NotificationPopover() {
               <button
                 type="button"
                 onClick={markAllAsRead}
-                className="text-[11px] font-semibold text-[#007AFF] hover:underline"
+                className="text-[11px] font-semibold text-accent hover:underline"
               >
                 Mark all read
               </button>
@@ -262,8 +263,8 @@ export function NotificationPopover() {
               onClick={() => setActiveTab("all")}
               className={`rounded-lg px-2.5 py-1 font-semibold transition-colors ${
                 activeTab === "all"
-                  ? "bg-white text-[#1D1D1F] shadow-xs"
-                  : "text-[#6E6E73] hover:text-[#1D1D1F]"
+                  ? "bg-white text-foreground shadow-xs"
+                  : "text-[#6E6E73] hover:text-foreground"
               }`}
             >
               All ({notifications.length})
@@ -273,8 +274,8 @@ export function NotificationPopover() {
               onClick={() => setActiveTab("notices")}
               className={`rounded-lg px-2.5 py-1 font-semibold transition-colors ${
                 activeTab === "notices"
-                  ? "bg-white text-[#1D1D1F] shadow-xs"
-                  : "text-[#6E6E73] hover:text-[#1D1D1F]"
+                  ? "bg-white text-foreground shadow-xs"
+                  : "text-[#6E6E73] hover:text-foreground"
               }`}
             >
               Notices ({notifications.filter((n) => n.type === "notice").length})
@@ -284,8 +285,8 @@ export function NotificationPopover() {
               onClick={() => setActiveTab("activity")}
               className={`rounded-lg px-2.5 py-1 font-semibold transition-colors ${
                 activeTab === "activity"
-                  ? "bg-white text-[#1D1D1F] shadow-xs"
-                  : "text-[#6E6E73] hover:text-[#1D1D1F]"
+                  ? "bg-white text-foreground shadow-xs"
+                  : "text-[#6E6E73] hover:text-foreground"
               }`}
             >
               Activity ({notifications.filter((n) => n.type === "activity").length})
@@ -295,15 +296,13 @@ export function NotificationPopover() {
           {/* List Content */}
           <div className="max-h-[340px] overflow-y-auto divide-y divide-[#E5E5EA]">
             {loading && notifications.length === 0 ? (
-              <div className="p-6 text-center text-xs text-[#8E8E93]">
-                Loading updates…
-              </div>
+              <PageLoader label="Loading updates…" size={40} className="min-h-[120px] py-6" />
             ) : filteredNotifications.length === 0 ? (
               <div className="p-8 text-center">
-                <span className="mx-auto grid h-10 w-10 place-items-center rounded-full bg-[#F5F5F7] text-[#8E8E93]">
+                <span className="mx-auto grid h-10 w-10 place-items-center rounded-full bg-surface-secondary text-[#8E8E93]">
                   <Icon name="check-circle" size={18} />
                 </span>
-                <p className="mt-2.5 text-xs font-semibold text-[#1D1D1F]">All caught up!</p>
+                <p className="mt-2.5 text-xs font-semibold text-foreground">All caught up!</p>
                 <p className="mt-1 text-[11px] text-[#8E8E93]">
                   {activeTab === "notices"
                     ? "No notices have been published yet."
@@ -319,8 +318,8 @@ export function NotificationPopover() {
                     markAsRead(item.id);
                     setOpen(false);
                   }}
-                  className={`group flex items-start gap-3 p-3.5 transition-colors hover:bg-[#F5F5F7]/70 ${
-                    item.unread ? "bg-[#007AFF]/[0.03]" : ""
+                  className={`group flex items-start gap-3 p-3.5 transition-colors hover:bg-surface-secondary/70 ${
+                    item.unread ? "bg-accent/[0.03]" : ""
                   }`}
                 >
                   <span
@@ -331,7 +330,7 @@ export function NotificationPopover() {
 
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center justify-between gap-2">
-                      <p className="truncate text-xs font-bold text-[#1D1D1F] group-hover:text-[#007AFF]">
+                      <p className="truncate text-xs font-bold text-foreground group-hover:text-accent">
                         {item.title}
                       </p>
                       <span className="shrink-0 text-[10px] text-[#8E8E93] tabular-nums">
@@ -347,13 +346,13 @@ export function NotificationPopover() {
                       <div className="mt-2 flex items-center gap-2">
                         <span
                           className={`rounded-md px-2 py-0.5 text-[10px] font-bold ${
-                            item.badgeColor || "bg-[#F5F5F7] text-[#6E6E73]"
+                            item.badgeColor || "bg-surface-secondary text-[#6E6E73]"
                           }`}
                         >
                           {item.badge}
                         </span>
                         {item.unread && (
-                          <span className="h-1.5 w-1.5 rounded-full bg-[#007AFF]" />
+                          <span className="h-1.5 w-1.5 rounded-full bg-accent" />
                         )}
                       </div>
                     )}
@@ -368,7 +367,7 @@ export function NotificationPopover() {
             <Link
               href="/notices"
               onClick={() => setOpen(false)}
-              className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#007AFF] hover:underline"
+              className="inline-flex items-center gap-1.5 text-xs font-semibold text-accent hover:underline"
             >
               <Icon name="plus" size={13} />
               <span>Broadcast Notice</span>
@@ -377,7 +376,7 @@ export function NotificationPopover() {
             <Link
               href="/notices"
               onClick={() => setOpen(false)}
-              className="text-[11px] font-medium text-[#8E8E93] hover:text-[#1D1D1F]"
+              className="text-[11px] font-medium text-[#8E8E93] hover:text-foreground"
             >
               All notices →
             </Link>

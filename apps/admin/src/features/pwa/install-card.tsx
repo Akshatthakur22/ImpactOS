@@ -16,12 +16,12 @@ export function InstallCard() {
           <Icon name="download" size={19} />
         </span>
         <div className="min-w-0 flex-1">
-          <h2 className="font-semibold">Add SportDesk to your home screen</h2>
+          <h2 className="font-semibold">Add Sport Desk to your home screen</h2>
           <p className="mt-1 text-sm leading-6 text-text-secondary">
             {state.kind === "ios"
               ? "In Safari, tap the Share button, then “Add to Home Screen”. Notifications on iPhone work only from the home screen app."
               : state.kind === "prompt"
-                ? "Open SportDesk like an app, with its own icon, and use it with a weak connection."
+                ? "Open Sport Desk like an app, with its own icon, and use it with a weak connection."
                 : "Use your browser’s menu and choose “Install app” or “Add to Home screen”."}
           </p>
           {state.kind === "prompt" ? (

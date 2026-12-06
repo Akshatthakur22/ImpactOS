@@ -17,7 +17,7 @@ export default function CoachStudentsPage() {
       <label htmlFor="student-search" className="sr-only">
         Search students
       </label>
-      <div className="mb-4 flex h-12 items-center gap-2 rounded-xl border border-line bg-white px-3.5 focus-within:border-accent focus-within:ring-4 focus-within:ring-[#007aff1f]">
+      <div className="mb-4 flex h-12 items-center gap-2 rounded-xl border border-line bg-white px-3.5 focus-within:border-accent focus-within:ring-4 focus-within:ring-accent/10">
         <Icon name="search" size={17} className="text-muted" />
         <input
           id="student-search"

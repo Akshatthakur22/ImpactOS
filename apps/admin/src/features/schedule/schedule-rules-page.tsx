@@ -175,7 +175,7 @@ export default function ScheduleRulesPage() {
         </div>
       )}
       {notice && (
-        <div role="status" className="flex items-center justify-between rounded-xl border border-[#cce3dd] bg-[#eff8f5] px-4 py-3 text-sm text-accent">
+        <div role="status" className="flex items-center justify-between rounded-xl border border-[#cce3dd] bg-[#eff8f5] px-4 py-3 text-sm text-[#1d6b31]">
           <span>{notice}</span>
           <button type="button" onClick={() => setNotice(null)} className="text-xs font-semibold hover:underline">Dismiss</button>
         </div>
@@ -213,7 +213,7 @@ export default function ScheduleRulesPage() {
               value={effectiveFrom}
               onChange={(e) => setEffectiveFrom(e.target.value)}
             />
-            {loading && <span className="inline-block h-2 w-2 animate-ping rounded-full bg-[#007AFF]" title="Syncing..." />}
+            {loading && <span className="inline-block h-2 w-2 animate-ping rounded-full bg-accent" title="Syncing..." />}
           </div>
         </div>
 
@@ -322,7 +322,7 @@ export default function ScheduleRulesPage() {
                       type="checkbox"
                       checked={rule.isActive}
                       onChange={(e) => updateRule(rule.dayOfWeek, "isActive", e.target.checked)}
-                      className="size-4 rounded accent-[#007AFF] cursor-pointer"
+                      className="size-4 rounded accent-accent cursor-pointer"
                     />
                   </td>
 
@@ -388,7 +388,7 @@ export default function ScheduleRulesPage() {
               name="pattern"
               checked={patternRadio === "every-week"}
               onChange={() => setPatternRadio("every-week")}
-              className="accent-[#007AFF]"
+              className="accent-accent"
             />
             Every week (Mon – Sat)
           </label>
@@ -398,7 +398,7 @@ export default function ScheduleRulesPage() {
               name="pattern"
               checked={patternRadio === "custom"}
               onChange={() => setPatternRadio("custom")}
-              className="accent-[#007AFF]"
+              className="accent-accent"
             />
             Custom days
           </label>
@@ -408,7 +408,7 @@ export default function ScheduleRulesPage() {
               name="pattern"
               checked={patternRadio === "date-range"}
               onChange={() => setPatternRadio("date-range")}
-              className="accent-[#007AFF]"
+              className="accent-accent"
             />
             Specific date range
           </label>
@@ -420,7 +420,7 @@ export default function ScheduleRulesPage() {
             💡 <em>This schedule will automatically create sessions every week for the selected days. You can edit or cancel individual sessions from the calendar.</em>
           </p>
           <Button
-            className="bg-[#007AFF] text-white hover:bg-[#0066D6] font-semibold text-xs px-5 h-9 rounded-xl shadow-sm"
+            className="bg-accent text-white hover:bg-accent-strong font-semibold text-xs px-5 h-9 rounded-xl shadow-sm"
             onClick={() => void handleSaveSchedule()}
             disabled={busy || !canManage}
           >

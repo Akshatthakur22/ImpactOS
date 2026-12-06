@@ -5,6 +5,8 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { Icon, type IconName } from "@/components/ui/icon";
+import { BrandSymbol, Logo } from "@/components/brand/logo";
+import { PageLoader } from "@/components/brand/page-loader";
 import { NotificationPopover } from "@/components/layout/notification-popover";
 import { useAuth } from "@/hooks/use-auth";
 import { homePathForRole } from "@/lib/role-home";
@@ -171,37 +173,13 @@ function canSeeDestination(
 }
 
 function Brand({ compact = false }: { compact?: boolean }) {
+  if (compact) return <BrandSymbol size={36} />;
   return (
-    <span className={`flex min-w-0 items-center ${compact ? "justify-center" : "gap-2.5"}`}>
-      <span
-        className={`grid place-items-center rounded-xl bg-gradient-to-br from-[#007AFF] to-[#0066D6] text-white shadow-sm shadow-[#007AFF]/25 shrink-0 ${
-          compact ? "h-10 w-10" : "h-8 w-8"
-        }`}
-      >
-        <svg
-          className={`${compact ? "h-5 w-5" : "h-4.5 w-4.5"} text-white`}
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="2.2"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        >
-          <path d="M12 2L2 7l10 5 10-5-10-5z" />
-          <path d="M2 17l10 5 10-5" />
-          <path d="M2 12l10 5 10-5" />
-        </svg>
+    <span className="flex min-w-0 flex-col gap-0.5">
+      <Logo height={30} interactive title={null} />
+      <span className="block truncate pl-0.5 text-[10px] font-medium text-[#8E8E93]">
+        Academy Management
       </span>
-      {!compact && (
-        <span className="min-w-0">
-          <span className="block truncate text-[14px] font-bold tracking-tight text-[#1D1D1F]">
-            SportDesk
-          </span>
-          <span className="block truncate text-[10px] font-medium text-[#8E8E93]">
-            Academy Management
-          </span>
-        </span>
-      )}
     </span>
   );
 }
@@ -375,7 +353,7 @@ export function WorkspaceShell({ children }: { children: ReactNode }) {
 
   if (loading || !user) {
     return (
-      <main className="grid min-h-screen place-items-center bg-[#f6f7f5] px-6 text-sm text-[#65716d]">
+      <main className="grid min-h-screen place-items-center bg-surface-secondary px-6 text-sm text-[#65716d]">
         {sessionRestoreError && !user ? (
           <div className="w-full max-w-md rounded-3xl border border-[#e5e9e6] bg-white p-8 text-center shadow-[0_12px_36px_rgba(31,49,43,.06)]">
             <Brand compact />
@@ -398,9 +376,9 @@ export function WorkspaceShell({ children }: { children: ReactNode }) {
             </Button>
           </div>
         ) : (
-          <div className="flex items-center gap-3">
-            <span className="h-2 w-2 animate-pulse rounded-full bg-[#176e67]" />
-            Loading your workspace…
+          <div className="flex flex-col items-center gap-2">
+            <Logo height={36} />
+            <PageLoader label="Loading your workspace…" />
           </div>
         )}
       </main>
@@ -409,18 +387,15 @@ export function WorkspaceShell({ children }: { children: ReactNode }) {
 
   if (user.role === "coach" || user.role === "parent") {
     return (
-      <main className="grid min-h-screen place-items-center bg-[#f6f7f5] px-6 text-sm text-[#65716d]">
-        <div className="flex items-center gap-3" role="status">
-          <span className="h-2 w-2 animate-pulse rounded-full bg-[#176e67]" />
-          Opening your workspace…
-        </div>
+      <main className="grid min-h-screen place-items-center bg-surface-secondary px-6 text-sm text-[#65716d]">
+        <PageLoader label="Opening your workspace…" />
       </main>
     );
   }
 
   if (user.role !== "owner" && user.role !== "staff") {
     return (
-      <main className="grid min-h-screen place-items-center bg-[#f6f7f5] px-6">
+      <main className="grid min-h-screen place-items-center bg-surface-secondary px-6">
         <div className="w-full max-w-md rounded-3xl border border-[#e5e9e6] bg-white p-8 text-center shadow-[0_12px_36px_rgba(31,49,43,.06)]">
           <Brand compact />
           <h1 className="mt-5 text-xl font-semibold text-[#1b292d]">Admin access is not enabled</h1>
@@ -447,7 +422,7 @@ export function WorkspaceShell({ children }: { children: ReactNode }) {
       aria-modal={isMobile ? true : undefined}
       aria-label={isMobile ? "Main navigation" : undefined}
       data-collapsed={collapsed && !isMobile}
-      className={`relative flex h-full flex-col border-r border-[#E5E5EA] bg-[#F9F9FB] text-[#1D1D1F] transition-all duration-200 ${
+      className={`relative flex h-full flex-col border-r border-[#E5E5EA] bg-[#F9F9FB] text-foreground transition-all duration-200 ${
         isMobile
           ? "w-[min(86vw,290px)] px-3.5 py-4 shadow-xl"
           : collapsed
@@ -462,7 +437,7 @@ export function WorkspaceShell({ children }: { children: ReactNode }) {
           aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
           title={collapsed ? "Expand sidebar" : "Collapse sidebar"}
           onClick={toggleSidebar}
-          className="absolute -right-3 top-5.5 z-30 flex h-6 w-6 items-center justify-center rounded-full border border-[#E5E5EA] bg-white text-[#8E8E93] shadow-xs hover:bg-[#F5F5F7] hover:text-[#1D1D1F] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007AFF] transition-all"
+          className="absolute -right-3 top-5.5 z-30 flex h-6 w-6 items-center justify-center rounded-full border border-[#E5E5EA] bg-white text-[#8E8E93] shadow-xs hover:bg-surface-secondary hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent transition-all"
         >
           <Icon name={collapsed ? "chevron-right" : "chevron-left"} size={12} />
         </button>
@@ -474,7 +449,7 @@ export function WorkspaceShell({ children }: { children: ReactNode }) {
           collapsed && !isMobile ? "justify-center" : "justify-between px-1"
         }`}
       >
-        <Link href="/dashboard" aria-label="SportDesk dashboard">
+        <Link href="/dashboard" aria-label="Sport Desk dashboard" className="sd-logo-host rounded-lg">
           <Brand compact={collapsed && !isMobile} />
         </Link>
         {isMobile && (
@@ -482,7 +457,7 @@ export function WorkspaceShell({ children }: { children: ReactNode }) {
             type="button"
             aria-label="Close navigation"
             onClick={() => setMobileOpen(false)}
-            className="grid h-8 w-8 place-items-center rounded-lg text-[#8E8E93] hover:bg-[#E5E5EA]/70 hover:text-[#1D1D1F] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007AFF]"
+            className="grid h-8 w-8 place-items-center rounded-lg text-[#8E8E93] hover:bg-[#E5E5EA]/70 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
           >
             <Icon name="close" size={16} />
           </button>
@@ -517,8 +492,8 @@ export function WorkspaceShell({ children }: { children: ReactNode }) {
                         collapsed && !isMobile ? "h-10 w-10 justify-center p-0" : "min-h-[36px] px-2.5"
                       } ${
                         isItemActive
-                          ? "bg-[#007AFF] text-white font-semibold shadow-sm shadow-[#007AFF]/25"
-                          : "text-[#48484A] hover:bg-[#E5E5EA]/60 hover:text-[#1D1D1F]"
+                          ? "bg-accent text-white font-semibold shadow-sm shadow-accent/25"
+                          : "text-[#48484A] hover:bg-[#E5E5EA]/60 hover:text-foreground"
                       }`}
                     >
                       <Link
@@ -551,7 +526,7 @@ export function WorkspaceShell({ children }: { children: ReactNode }) {
                           name={item.icon}
                           size={18}
                           strokeWidth={isItemActive ? 2.2 : 1.7}
-                          className={`shrink-0 ${isItemActive ? "text-white" : "text-[#8E8E93] group-hover:text-[#1D1D1F]"}`}
+                          className={`shrink-0 ${isItemActive ? "text-white" : "text-[#8E8E93] group-hover:text-foreground"}`}
                         />
                         {(!collapsed || isMobile) && (
                           <span className="flex-1 truncate">{item.label}</span>
@@ -570,7 +545,7 @@ export function WorkspaceShell({ children }: { children: ReactNode }) {
                           className={`grid h-6 w-6 place-items-center rounded-lg transition-transform focus-visible:outline-none ${
                             isItemActive
                               ? "text-white/80 hover:bg-white/20"
-                              : "text-[#8E8E93] hover:bg-black/5 hover:text-[#1D1D1F]"
+                              : "text-[#8E8E93] hover:bg-black/5 hover:text-foreground"
                           }`}
                         >
                           <Icon
@@ -604,14 +579,14 @@ export function WorkspaceShell({ children }: { children: ReactNode }) {
                               aria-current={isSubActive ? "page" : undefined}
                               className={`flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-[12px] font-medium transition-colors ${
                                 isSubActive
-                                  ? "bg-[#007AFF]/10 text-[#007AFF] font-bold"
-                                  : "text-[#6E6E73] hover:bg-[#E5E5EA]/50 hover:text-[#1D1D1F]"
+                                  ? "bg-accent/10 text-accent font-bold"
+                                  : "text-[#6E6E73] hover:bg-[#E5E5EA]/50 hover:text-foreground"
                               }`}
                             >
                               <Icon
                                 name={sub.icon}
                                 size={14}
-                                className={isSubActive ? "text-[#007AFF]" : "text-[#8E8E93]"}
+                                className={isSubActive ? "text-accent" : "text-[#8E8E93]"}
                               />
                               <span className="truncate">{sub.label}</span>
                             </Link>
@@ -631,11 +606,11 @@ export function WorkspaceShell({ children }: { children: ReactNode }) {
       {(!collapsed || isMobile) ? (
         <div className="mt-3 rounded-2xl border border-[#E5E5EA] bg-white p-3 shadow-xs">
           <div className="flex items-center gap-2.5">
-            <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-[#007AFF] text-xs font-bold text-white shadow-xs">
+            <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-accent text-xs font-bold text-white shadow-xs">
               {user.academyName.slice(0, 1).toUpperCase()}
             </span>
             <div className="min-w-0 flex-1">
-              <p className="truncate text-xs font-semibold text-[#1D1D1F]">{user.academyName}</p>
+              <p className="truncate text-xs font-semibold text-foreground">{user.academyName}</p>
               <p className="truncate text-[11px] capitalize text-[#8E8E93]">
                 {user.role} workspace
               </p>
@@ -656,7 +631,7 @@ export function WorkspaceShell({ children }: { children: ReactNode }) {
             type="button"
             title={`${user.academyName} • ${user.role} workspace`}
             onClick={() => router.push("/dashboard")}
-            className="grid h-10 w-10 place-items-center rounded-xl bg-[#007AFF] text-xs font-bold text-white shadow-xs hover:opacity-90 active:scale-95 transition"
+            className="grid h-10 w-10 place-items-center rounded-xl bg-accent text-xs font-bold text-white shadow-xs hover:opacity-90 active:scale-95 transition"
           >
             {user.academyName.slice(0, 1).toUpperCase()}
           </button>
@@ -667,7 +642,7 @@ export function WorkspaceShell({ children }: { children: ReactNode }) {
 
   return (
     <div
-      className="min-h-screen bg-white text-[#1D1D1F] lg:flex lg:h-screen lg:overflow-hidden"
+      className="min-h-screen bg-white text-foreground lg:flex lg:h-screen lg:overflow-hidden"
     >
       <div className="hidden shrink-0 lg:block lg:h-screen lg:overflow-y-auto">{sidebar()}</div>
       {mobileOpen && (
@@ -695,13 +670,13 @@ export function WorkspaceShell({ children }: { children: ReactNode }) {
                 aria-expanded={mobileOpen}
                 aria-controls="mobile-navigation"
                 onClick={() => setMobileOpen(true)}
-                className="grid h-8 w-8 shrink-0 place-items-center rounded-xl text-[#6E6E73] hover:bg-[#F5F5F7] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007AFF] lg:hidden"
+                className="grid h-8 w-8 shrink-0 place-items-center rounded-xl text-[#6E6E73] hover:bg-surface-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent lg:hidden"
               >
                 <Icon name="menu" />
               </button>
               <div className="min-w-0">
                 <div className="flex flex-wrap items-baseline gap-2">
-                  <h1 id="workspace-header-title" className="truncate text-[16px] font-bold tracking-tight text-[#1D1D1F] sm:text-[17px]">
+                  <h1 id="workspace-header-title" className="truncate text-[16px] font-bold tracking-tight text-foreground sm:text-[17px]">
                     {pathname === "/dashboard" ? `Welcome back, ${user.displayName.split(" ")[0]}` : pageLabel}
                   </h1>
                   <span id="workspace-header-subtitle" className="hidden truncate text-xs text-[#8E8E93] md:inline-block">
@@ -727,9 +702,9 @@ export function WorkspaceShell({ children }: { children: ReactNode }) {
                   aria-expanded={accountMenuOpen}
                   aria-haspopup="menu"
                   onClick={() => setAccountMenuOpen((prev) => !prev)}
-                  className="flex cursor-pointer items-center gap-1 rounded-xl p-0.5 hover:bg-[#F5F5F7] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007AFF] transition-colors"
+                  className="flex cursor-pointer items-center gap-1 rounded-xl p-0.5 hover:bg-surface-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent transition-colors"
                 >
-                  <span className="grid h-8 w-8 place-items-center rounded-full bg-[#007AFF] text-xs font-bold text-white shadow-xs">
+                  <span className="grid h-8 w-8 place-items-center rounded-full bg-accent text-xs font-bold text-white shadow-xs">
                     {user.displayName.slice(0, 1).toUpperCase()}
                   </span>
                   <Icon
@@ -747,16 +722,16 @@ export function WorkspaceShell({ children }: { children: ReactNode }) {
                     className="absolute right-0 top-full z-50 mt-2 w-56 rounded-2xl border border-[#E5E5EA] bg-white p-2 shadow-[0_16px_42px_rgba(0,0,0,0.08)] animate-in fade-in zoom-in-95 duration-100"
                   >
                     <div className="border-b border-[#E5E5EA] px-3 py-2">
-                      <p className="truncate text-xs font-semibold text-[#1D1D1F]">{user.displayName}</p>
+                      <p className="truncate text-xs font-semibold text-foreground">{user.displayName}</p>
                       <p className="mt-0.5 truncate text-[11px] text-[#8E8E93]">{user.email}</p>
-                      <p className="mt-0.5 truncate text-[10px] font-medium capitalize text-[#007AFF]">
+                      <p className="mt-0.5 truncate text-[10px] font-medium capitalize text-accent">
                         {user.role} workspace
                       </p>
                     </div>
                     <Link
                       href="/account"
                       onClick={() => setAccountMenuOpen(false)}
-                      className="mt-1 block rounded-xl px-3 py-2 text-xs font-medium text-[#1D1D1F] hover:bg-[#F5F5F7] transition-colors"
+                      className="mt-1 block rounded-xl px-3 py-2 text-xs font-medium text-foreground hover:bg-surface-secondary transition-colors"
                     >
                       Account and notifications
                     </Link>
@@ -764,7 +739,7 @@ export function WorkspaceShell({ children }: { children: ReactNode }) {
                       <Link
                         href="/settings"
                         onClick={() => setAccountMenuOpen(false)}
-                        className="mt-1 block rounded-xl px-3 py-2 text-xs font-medium text-[#1D1D1F] hover:bg-[#F5F5F7] transition-colors"
+                        className="mt-1 block rounded-xl px-3 py-2 text-xs font-medium text-foreground hover:bg-surface-secondary transition-colors"
                       >
                         Academy settings
                       </Link>
@@ -796,7 +771,7 @@ export function WorkspaceShell({ children }: { children: ReactNode }) {
           <div className="flex h-7 items-center justify-between gap-3">
             {/* Left: System Status & Timezone */}
             <div className="flex items-center gap-2.5">
-              <span className="flex items-center gap-1.5 font-medium text-[#1D1D1F]">
+              <span className="flex items-center gap-1.5 font-medium text-foreground">
                 <span className="relative flex h-2 w-2">
                   <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#34C759] opacity-75" />
                   <span className="relative inline-flex h-2 w-2 rounded-full bg-[#34C759]" />
@@ -804,7 +779,7 @@ export function WorkspaceShell({ children }: { children: ReactNode }) {
                 <span>Operational</span>
               </span>
               <span className="text-[#C7C7CC]">•</span>
-              <span className="hidden sm:inline">SportDesk OS v1.0</span>
+              <span className="hidden sm:inline">Sport Desk v1.0</span>
               <span className="hidden text-[#C7C7CC] sm:inline">•</span>
               <span className="hidden md:inline">Asia/Kolkata (IST · UTC+05:30)</span>
             </div>
@@ -815,7 +790,7 @@ export function WorkspaceShell({ children }: { children: ReactNode }) {
               <span className="text-[#C7C7CC]">•</span>
               <Link
                 href="/settings"
-                className="hover:text-[#007AFF] transition-colors"
+                className="hover:text-accent transition-colors"
               >
                 Settings
               </Link>

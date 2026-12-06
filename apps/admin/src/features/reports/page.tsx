@@ -10,6 +10,7 @@ import { getStudents } from "@/lib/academy-api";
 import { getFinanceSummary } from "@/lib/finance-api";
 import { getAllAttendance } from "@/lib/operations-api";
 import { getAcademySettings } from "@/lib/settings-api";
+import { BrandLoaderDraw } from "@/components/brand/animations";
 
 function csvCell(value: string | number) {
   let text = String(value);
@@ -220,7 +221,16 @@ function ReportCard({
     <article className="flex flex-col rounded-2xl border border-line bg-white p-6 shadow-sm">
       <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-muted">Export</p>
       <h2 className="mt-2 text-lg font-semibold">{title}</h2>
-      <p className="mt-2 flex-1 text-sm leading-6 text-muted">{description}</p>
+      {busy ? (
+        <div role="status" className="sd-fade-in mt-3 flex flex-1 items-center gap-4">
+          <BrandLoaderDraw size={56} />
+          <p className="text-sm leading-6 text-text-secondary">
+            Preparing your {title.toLowerCase()}. This can take a few seconds.
+          </p>
+        </div>
+      ) : (
+        <p className="mt-2 flex-1 text-sm leading-6 text-muted">{description}</p>
+      )}
       <Button className="mt-6 self-start" disabled={disabled} onClick={onClick}>
         {busy ? "Preparing…" : buttonLabel}
       </Button>

@@ -3,6 +3,7 @@
 import { useEffect, useId, useRef, useState } from "react";
 import type { GuardianInvite } from "@sportdesk/contracts";
 import { Button } from "@/components/ui/button";
+import { BrandSuccess } from "@/components/brand/animations";
 import { Icon } from "@/components/ui/icon";
 
 /** The invite page reads the code from the fragment, which never reaches a server log. */
@@ -104,9 +105,7 @@ export function InviteShareCard({
       className={`rounded-xl border border-[#cce3dd] bg-[#eff8f5] p-4 text-sm ${className}`}
     >
       <div className="flex items-start gap-3">
-        <span className="mt-0.5 grid h-8 w-8 shrink-0 place-items-center rounded-full bg-white text-[#15803D]">
-          <Icon name="check" size={16} />
-        </span>
+        <BrandSuccess size={40} className="-ml-1 -mt-1" />
         <div className="min-w-0 flex-1">
           <h2 id={headingId} className="font-semibold text-foreground">
             Parent invite ready

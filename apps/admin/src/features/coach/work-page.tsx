@@ -107,7 +107,7 @@ export default function CoachWorkPage() {
         </p>
         <p className="flex gap-3">
           <Icon name="map-pin" size={17} className="mt-1 shrink-0 text-accent" />
-          SportDesk asks for your location when you check in. If your branch has a check-in area,
+          Sport Desk asks for your location when you check in. If your branch has a check-in area,
           you need to be inside it.
         </p>
         <p className="flex gap-3">

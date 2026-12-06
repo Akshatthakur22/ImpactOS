@@ -1,13 +1,19 @@
-/* SportDesk service worker.
+/* Sport Desk service worker.
  *
  * Caching policy:
- * - Hashed Next.js build assets and app icons: cache-first (their URLs change on every build).
- * - Page navigations: network-first, falling back to the last cached copy of that page and then
- *   to the offline page. Pages are client-rendered shells and contain no academy data.
+ * - Hashed Next.js build assets (scripts, styles, fonts) and app icons: cache-first (their URLs
+ *   change on every build).
+ * - Page navigations: a page opened before is shown at once from this device, and fetched again in
+ *   the background for next time (stale-while-revalidate). The first visit to a page waits for the
+ *   network, then falls back to the offline page. Pages are client-rendered shells and contain no
+ *   academy data: data always comes from the API after the page opens.
+ * - After a new release, the background fetch notices that the page now loads different build
+ *   files. It then drops every other saved page, so each opens fresh from the network once, and
+ *   tells open windows (which reload if the person hasn't started using them yet).
  * - API requests are never intercepted or cached; student and family data stays out of the
  *   service worker cache.
  */
-const VERSION = "sportdesk-v1";
+const VERSION = "sportdesk-v2";
 const STATIC_CACHE = `${VERSION}-static`;
 const PAGE_CACHE = `${VERSION}-pages`;
 const OFFLINE_URL = "/offline";
@@ -54,15 +60,59 @@ async function cacheFirst(request) {
   return response;
 }
 
-async function networkFirstPage(request) {
+/** The build files a page loads. They change with every release, so they identify the build. */
+async function buildMarker(response) {
+  const html = await response.text();
+  return [...new Set(html.match(/\/_next\/static\/[^"'\s)]+/g) || [])].sort().join(" ");
+}
+
+function isSavablePage(response) {
+  return response.ok && response.type === "basic" && !response.redirected;
+}
+
+/** Save a fresh copy of a page; if it comes from a newer release, forget the other saved pages. */
+async function storePage(cache, request, response, previous) {
+  if (previous) {
+    const [before, after] = await Promise.all([
+      buildMarker(previous.clone()),
+      buildMarker(response.clone()),
+    ]);
+    if (before && after && before !== after) {
+      const keys = await cache.keys();
+      await Promise.all(
+        keys
+          .filter((key) => !PRECACHE_URLS.includes(new URL(key.url).pathname))
+          .map((key) => cache.delete(key)),
+      );
+      await cache.add(OFFLINE_URL).catch(() => undefined);
+      await cache.put(request, response);
+      const windows = await self.clients.matchAll({ type: "window" });
+      windows.forEach((client) => client.postMessage({ type: "app-updated" }));
+      return;
+    }
+  }
+  await cache.put(request, response);
+}
+
+async function openPage(event) {
+  const { request } = event;
   const cache = await caches.open(PAGE_CACHE);
-  try {
-    const response = await fetch(request);
-    if (response.ok && response.type === "basic") await cache.put(request, response.clone());
+  const cached = await cache.match(request, { ignoreSearch: true });
+  // Copy now: the saved response's body is handed to the page below.
+  const previous = cached ? cached.clone() : undefined;
+  const fromNetwork = fetch(request).then(async (response) => {
+    if (isSavablePage(response)) await storePage(cache, request, response.clone(), previous);
     return response;
+  });
+
+  if (cached) {
+    // Show the saved copy now; refresh it in the background for the next launch.
+    event.waitUntil(fromNetwork.catch(() => undefined));
+    return cached;
+  }
+  try {
+    return await fromNetwork;
   } catch {
-    const cached = await cache.match(request, { ignoreSearch: true });
-    if (cached) return cached;
     const offline = await cache.match(OFFLINE_URL);
     return offline ?? Response.error();
   }
@@ -74,7 +124,7 @@ self.addEventListener("fetch", (event) => {
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
   if (request.mode === "navigate") {
-    event.respondWith(networkFirstPage(request));
+    event.respondWith(openPage(event));
     return;
   }
   if (isCacheableStatic(url)) event.respondWith(cacheFirst(request));
@@ -136,7 +186,7 @@ self.addEventListener("push", (event) => {
   } catch {
     payload = { body: event.data ? event.data.text() : "" };
   }
-  const title = text(payload.title, 120) || "SportDesk";
+  const title = text(payload.title, 120) || "Sport Desk";
   const tag = text(payload.tag, 120) || undefined;
   const actions = (Array.isArray(payload.actions) ? payload.actions : [])
     .filter((item) => item && typeof item.action === "string" && typeof item.title === "string")

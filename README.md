@@ -1,6 +1,6 @@
-# SportDesk
+# Sport Desk
 
-SportDesk is a modular academy operations system being built for Impact Fit Academy. The project is delivered in small slices. Identity and academy records are established, and initial admin, coach, parent, finance, reporting, and announcement workflows are implemented. The coach/parent operations flow and finance records still need acceptance on their intended clients and database before pilot use.
+Sport Desk is a modular academy operations system being built for Impact Fit Academy. The project is delivered in small slices. Identity and academy records are established, and initial admin, coach, parent, finance, reporting, and announcement workflows are implemented. The coach/parent operations flow and finance records still need acceptance on their intended clients and database before pilot use.
 
 ## Workspace
 
@@ -44,7 +44,7 @@ The owner bootstrap command is an explicit local-development tool, not a public 
 
 The coach and parent experiences are part of the web app rather than a separate native app:
 
-- **Install:** a web app manifest and service worker (`apps/admin/public/sw.js`) let people add SportDesk to their home screen. The service worker caches only build assets, icons, and visited page shells; it never caches API responses, so student and family data is not stored by it.
+- **Install:** a web app manifest and service worker (`apps/admin/public/sw.js`) let people add Sport Desk to their home screen. The service worker caches only build assets, icons, and visited page shells; it never caches API responses, so student and family data is not stored by it.
 - **Offline attendance:** if a coach saves attendance without a connection, the save is kept in IndexedDB on that device, scoped to the coach, and synced when the connection returns. Saves the server rejects stay on the device for the coach to retry or discard.
 - **Check-in location:** check-in and check-out send the browser's location (high accuracy, at most 100 m uncertainty); the API checks it against the branch geofence when one is configured.
 - **Notifications:** turned on from the Profile page. Subscriptions are stored per user and device, removed on sign-out, and sent only to known browser push services.

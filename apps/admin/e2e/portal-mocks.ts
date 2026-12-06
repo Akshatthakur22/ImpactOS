@@ -31,7 +31,7 @@ export async function json(route: Route, data: unknown, status = 200) {
 }
 
 /**
- * Mock the SportDesk API for one signed-in role. `handle` answers everything except auth and CORS
+ * Mock the Sport Desk API for one signed-in role. `handle` answers everything except auth and CORS
  * preflight; return false to fall through to a 404.
  */
 export async function mockPortalApi(

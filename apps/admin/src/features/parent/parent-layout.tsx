@@ -2,7 +2,11 @@
 
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { PortalShell, type PortalNavItem } from "@/features/portal/portal-shell";
+import {
+  PortalShell,
+  PortalShellLoading,
+  type PortalNavItem,
+} from "@/features/portal/portal-shell";
 import { EmptyState, Notice, Panel, Spinner } from "@/features/portal/portal-ui";
 import { RoleGate } from "@/features/portal/role-gate";
 import { ParentProvider, useParent } from "./parent-provider";
@@ -109,7 +113,10 @@ function ParentFrame({ children }: { children: ReactNode }) {
 
 export function ParentLayout({ children }: { children: ReactNode }) {
   return (
-    <RoleGate role="parent">
+    <RoleGate
+      role="parent"
+      fallback={<PortalShellLoading navItems={parentNav} noticesHref="/parent/notices" label="Opening your family account…" />}
+    >
       {(user) => (
         <ParentProvider user={user}>
           <ParentFrame>{children}</ParentFrame>

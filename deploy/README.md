@@ -1,4 +1,4 @@
-# Deploy SportDesk on one server with Docker
+# Deploy Sport Desk on one server with Docker
 
 This runs the whole product on a single Linux server, built and run with Docker Compose:
 
