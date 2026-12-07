@@ -10,6 +10,8 @@ function translate(error: unknown): never {
   if (error instanceof ProgressRepositoryError) {
     if (error.code === "COACH_NOT_ASSIGNED")
       throw new ProgressError(403, error.code, "The coach is not assigned to this session.");
+    if (error.code === "SESSION_CANCELLED")
+      throw new ProgressError(409, error.code, "This class was cancelled, so progress can’t be added to it.");
     if (error.code === "STUDENT_NOT_ASSIGNED")
       throw new ProgressError(
         403,

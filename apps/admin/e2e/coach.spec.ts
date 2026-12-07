@@ -94,6 +94,8 @@ test("coach records attendance, including while offline, and it syncs on reconne
   await page.getByRole("link", { name: /Morning group/ }).first().click();
   await expect(page).toHaveURL(new RegExp(`/coach/classes/${sessionId}$`));
   await expect(page.getByRole("group", { name: "Mira Shah" })).toBeVisible();
+  // Nothing is saved yet: students show as present, and Save is available straight away.
+  await expect(page.getByRole("button", { name: "Save attendance" })).toBeEnabled();
 
   // Online save.
   await page.getByRole("group", { name: "Mira Shah" }).getByText("Absent").click();

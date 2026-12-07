@@ -15,6 +15,7 @@ describe("email templates", () => {
     expect(email.html).toContain("Sent by Sport Desk for &lt;b&gt;Fit&lt;/b&gt; &amp; Co.");
     expect(email.html).not.toContain("<b>Fit</b>");
     expect(email.text).toContain("Sign in: https://sportdesk.example/login");
+    expect(email.text).toContain("Steps: https://sportdesk.example/install");
   });
 
   it("still sends without the icon when the link isn't a full URL", () => {

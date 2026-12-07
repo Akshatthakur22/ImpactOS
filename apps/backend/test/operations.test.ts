@@ -547,11 +547,28 @@ describe("Phase 1 operations API", () => {
     expect(withoutCheckIn.status).toBe(409);
     expect(withoutCheckIn.body.error.code).toBe("COACH_NOT_CHECKED_IN");
 
+    // About 1.1 km north of the branch: refused, and the coach is told how far away they are.
+    const tooFar = await request(app)
+      .post(`${sessionUrl}/check-in`)
+      .set("Authorization", "Bearer coach-token")
+      .send({ latitude: 28.6239, longitude: 77.209, accuracyMeters: 8 });
+    expect(tooFar.status).toBe(403);
+    expect(tooFar.body.error.message).toMatch(/about 1\.1 km from this class’s facility/);
+
     const checkIn = await request(app)
       .post(`${sessionUrl}/check-in`)
       .set("Authorization", "Bearer coach-token")
       .send({ latitude: 28.6139, longitude: 77.209, accuracyMeters: 8 });
     expect(checkIn.status).toBe(200);
+    // A second coach on the same class, still checked in, is checked out on completion too.
+    const second = await client.query<{ id: string }>(
+      "INSERT INTO users (academy_id, email, password_hash, display_name, role) VALUES ($1, 'second.coach@impactfit.example', 'x', 'Second Coach', 'coach') RETURNING id",
+      [academyId],
+    );
+    await client.query(
+      "INSERT INTO coach_session_presence (academy_id, session_id, coach_id, checked_in_at) VALUES ($1, $2, $3, $4)",
+      [academyId, session.body.data.id, second.rows[0]?.id, operationNow],
+    );
 
     const completed = await request(app)
       .post(`${sessionUrl}/complete`)
@@ -563,7 +580,8 @@ describe("Phase 1 operations API", () => {
       "SELECT checked_out_at FROM coach_session_presence WHERE session_id = $1",
       [session.body.data.id],
     );
-    expect(presence.rows[0]?.checked_out_at).not.toBeNull();
+    expect(presence.rows).toHaveLength(2);
+    expect(presence.rows.every((row) => row.checked_out_at !== null)).toBe(true);
 
     // Moving the schedule to another branch changes future classes, not where this one was held.
     const north = await request(app)
@@ -613,6 +631,12 @@ describe("Phase 1 operations API", () => {
     expect(sessions.body.data.sessions).toEqual([
       expect.objectContaining({ startsAt: "2027-01-02T23:30:00.000Z", status: "cancelled" }),
     ]);
+    const noteOnCancelled = await request(app)
+      .post(`/api/v1/coach/sessions/${sessions.body.data.sessions[0].id}/progress`)
+      .set("Authorization", "Bearer coach-token")
+      .send({ studentId, assessmentName: "Sprint", value: "8.4 s", parentVisible: false });
+    expect(noteOnCancelled.status).toBe(409);
+    expect(noteOnCancelled.body.error.code).toBe("SESSION_CANCELLED");
 
     const duplicate = await request(app)
       .post("/api/v1/holidays")

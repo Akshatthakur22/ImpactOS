@@ -74,12 +74,17 @@ export function PortalShell({
             aria-label={`Academy notices${unreadCount ? `, ${unreadCount} unread` : ""}`}
             aria-current={noticesActive ? "page" : undefined}
             className={`relative grid h-11 w-11 place-items-center rounded-full transition ${
-              noticesActive ? "bg-accent-soft text-accent" : "text-foreground hover:bg-surface-secondary"
+              noticesActive
+                ? "bg-accent-soft text-accent"
+                : "text-foreground hover:bg-surface-secondary"
             }`}
           >
             <Icon name="bell" size={21} />
             {unreadCount > 0 ? (
-              <span className="absolute right-1.5 top-1.5 grid min-h-[18px] min-w-[18px] place-items-center rounded-full bg-danger px-1 text-[10px] font-bold leading-none text-white">
+              <span
+                key={unreadCount}
+                className="sd-pop-in absolute right-1.5 top-1.5 grid min-h-[18px] min-w-[18px] place-items-center rounded-full bg-danger px-1 text-[10px] font-bold leading-none text-white"
+              >
                 {unreadCount > 9 ? "9+" : unreadCount}
               </span>
             ) : null}
@@ -97,7 +102,9 @@ export function PortalShell({
       </header>
 
       <main className="mx-auto w-full max-w-2xl px-4 pb-[calc(96px+env(safe-area-inset-bottom))] pt-5">
-        {children}
+        <div key={pathname} className="sd-rise">
+          {children}
+        </div>
       </main>
 
       <nav
@@ -108,16 +115,18 @@ export function PortalShell({
           {navItems.map((item) => {
             const active = isActive(pathname, item);
             return (
-              <li key={item.href} className="flex-1">
+              <li key={item.href} className="min-w-0 flex-1">
                 <Link
                   href={item.href}
                   aria-current={active ? "page" : undefined}
-                  className={`flex min-h-16 flex-col items-center justify-center gap-1 px-1 text-[11px] transition ${
-                    active ? "font-semibold text-accent" : "font-medium text-muted hover:text-foreground"
+                  className={`group flex min-h-16 flex-col items-center justify-center gap-1 px-1 text-[11px] transition ${
+                    active
+                      ? "font-semibold text-accent"
+                      : "font-medium text-muted hover:text-foreground"
                   }`}
                 >
                   <span
-                    className={`grid h-7 w-12 place-items-center rounded-full transition ${
+                    className={`grid h-7 w-full max-w-12 place-items-center rounded-full transition group-active:scale-90 ${
                       active ? "bg-accent-soft" : ""
                     }`}
                   >

@@ -1,6 +1,7 @@
 "use client";
 
 import { Icon } from "@/components/ui/icon";
+import { InstallNudge } from "@/features/pwa/install-card";
 import { StatusBadge } from "@/components/ui/status-badge";
 import {
   LinkPanel,
@@ -36,6 +37,7 @@ export default function ParentTodayPage() {
 
   return (
     <>
+      <InstallNudge />
       <PageHeading
         title={`Hi, ${firstName}`}
         description={

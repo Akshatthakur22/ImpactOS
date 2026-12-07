@@ -10,6 +10,7 @@ export function usePresenceAction() {
   const { recordPresence, setFlash } = useCoach();
   const [busySessionId, setBusySessionId] = useState<string | null>(null);
 
+  /** Returns true when it worked, so a caller can move on (for example, open the class). */
   async function run(session: TrainingSession, action: "check-in" | "check-out") {
     setBusySessionId(session.id);
     setFlash(null);
@@ -22,11 +23,13 @@ export function usePresenceAction() {
             ? `Checked in to ${session.batchName}.`
             : `Checked out of ${session.batchName}.`,
       });
+      return true;
     } catch (caught) {
       setFlash({
         tone: "error",
         message: errorText(caught, action === "check-in" ? "Could not check in." : "Could not check out."),
       });
+      return false;
     } finally {
       setBusySessionId(null);
     }

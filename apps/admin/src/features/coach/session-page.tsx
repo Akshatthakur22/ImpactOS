@@ -24,7 +24,7 @@ import {
 import { useCoach } from "./coach-provider";
 import { formatDate, formatTime, venueLabel } from "./coach-time";
 import { SessionProgress } from "./session-progress";
-import { canCheckIn, canCheckOut, sessionPhase } from "./session-status";
+import { CHECK_IN_OPENS_MS, canCheckIn, canCheckOut, sessionPhase } from "./session-status";
 import { useNow } from "./use-now";
 import { usePresenceAction } from "./use-presence-action";
 
@@ -44,7 +44,8 @@ const selectedStyles: Record<AttendanceStatus, string> = {
 
 export default function CoachSessionPage({ sessionId }: { sessionId: string }) {
   const router = useRouter();
-  const { request, sessions, timeZone, queue, saveAttendance, completeSession, setFlash } = useCoach();
+  const { request, sessions, timeZone, queue, saveAttendance, completeSession, setFlash } =
+    useCoach();
   const now = useNow();
   const presence = usePresenceAction();
   const [roster, setRoster] = useState<SessionRoster | null>(null);
@@ -54,9 +55,10 @@ export default function CoachSessionPage({ sessionId }: { sessionId: string }) {
   const [loadError, setLoadError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [completing, setCompleting] = useState(false);
-  const [message, setMessage] = useState<{ tone: "success" | "error" | "warning"; text: string } | null>(
-    null,
-  );
+  const [message, setMessage] = useState<{
+    tone: "success" | "error" | "warning";
+    text: string;
+  } | null>(null);
 
   // The class list keeps presence times current after check-in/out; fall back to the roster copy.
   const session = sessions.find((item) => item.id === sessionId) ?? roster?.session ?? null;
@@ -68,10 +70,15 @@ export default function CoachSessionPage({ sessionId }: { sessionId: string }) {
     try {
       const data = await request(`/coach/sessions/${sessionId}/roster`, SessionRosterSchema);
       const saved: Record<string, AttendanceStatus> = {};
-      for (const student of data.students) saved[student.studentId] = student.status ?? "present";
+      const marks: Record<string, AttendanceStatus> = {};
+      for (const student of data.students) {
+        if (student.status) saved[student.studentId] = student.status;
+        marks[student.studentId] = student.status ?? "present";
+      }
       setRoster(data);
+      // Unmarked students start as present on screen but aren't saved yet, so Save stays available.
       setInitial(saved);
-      setAttendance(saved);
+      setAttendance(marks);
     } catch (caught) {
       setLoadError(
         caught instanceof NetworkError
@@ -104,12 +111,16 @@ export default function CoachSessionPage({ sessionId }: { sessionId: string }) {
     [attendance, initial],
   );
   const editable = session?.status === "scheduled";
+  const checkedIn = Boolean(session?.coachCheckedInAt);
 
   async function handleSave() {
     if (!session) return;
     setSaving(true);
     setMessage(null);
-    const records = Object.entries(attendance).map(([studentId, status]) => ({ studentId, status }));
+    const records = Object.entries(attendance).map(([studentId, status]) => ({
+      studentId,
+      status,
+    }));
     try {
       const result = await saveAttendance(session, records);
       setInitial(attendance);
@@ -128,25 +139,51 @@ export default function CoachSessionPage({ sessionId }: { sessionId: string }) {
     }
   }
 
-  async function handleComplete() {
-    if (!session) return;
-    if (dirty || queued) {
+  async function handleFinish() {
+    if (!session || !roster) return;
+    if (queued) {
       setMessage({
         tone: "error",
-        text: queued
-          ? "Attendance for this class is still waiting to sync. Reconnect and sync before completing the class."
-          : "Save attendance before completing the class.",
+        text: "Attendance for this class is still waiting to sync. Reconnect and sync before finishing the class.",
       });
+      return;
+    }
+    const marks = Object.values(attendance);
+    const count = (status: AttendanceStatus) => marks.filter((mark) => mark === status).length;
+    const summary = roster.students.length
+      ? `${count("present")} present, ${count("late")} late, ${count("absent")} absent, ${count("excused")} excused.`
+      : "No students in this class.";
+    if (
+      !window.confirm(
+        `Finish ${session.batchName}?\n${summary}\nAfter this, only the academy office can change attendance.`,
+      )
+    ) {
       return;
     }
     setCompleting(true);
     setMessage(null);
     try {
+      if (dirty) {
+        const records = Object.entries(attendance).map(([studentId, status]) => ({
+          studentId,
+          status,
+        }));
+        if ((await saveAttendance(session, records)) === "queued") {
+          setInitial(attendance);
+          setMessage({
+            tone: "warning",
+            text: "You’re offline, so attendance was saved on this device. Finish the class once you’re back online.",
+          });
+          return;
+        }
+        setInitial(attendance);
+      }
       await completeSession(session);
-      setFlash({ tone: "success", message: `${session.batchName} is marked complete.` });
+      setFlash({ tone: "success", message: `${session.batchName} is finished.` });
       router.push("/coach/classes");
     } catch (caught) {
-      setMessage({ tone: "error", text: errorText(caught, "Could not complete this class.") });
+      setMessage({ tone: "error", text: errorText(caught, "Could not finish this class.") });
+    } finally {
       setCompleting(false);
     }
   }
@@ -158,7 +195,11 @@ export default function CoachSessionPage({ sessionId }: { sessionId: string }) {
       <>
         <BackLink href="/coach/classes" label="Classes" />
         {loadError ? <Notice tone="error">{loadError}</Notice> : null}
-        <EmptyState icon="calendar" title="Class not found" detail="This class isn’t assigned to you, or it was removed." />
+        <EmptyState
+          icon="calendar"
+          title="Class not found"
+          detail="This class isn’t assigned to you, or it was removed."
+        />
       </>
     );
   }
@@ -194,20 +235,11 @@ export default function CoachSessionPage({ sessionId }: { sessionId: string }) {
               {session.coachCheckedOutAt
                 ? `Checked out at ${formatTime(session.coachCheckedOutAt, timeZone)}`
                 : session.coachCheckedInAt
-                  ? "Check out when the class ends."
-                  : "Check-in opens 15 minutes before the class."}
+                  ? "Finishing the class checks you out."
+                  : "Check in to take attendance. It opens 15 minutes before the class."}
             </p>
           </div>
-          {canCheckIn(session, now) ? (
-            <Button
-              size="sm"
-              disabled={presence.busySessionId === session.id}
-              onClick={() => void presence.run(session, "check-in")}
-            >
-              <Icon name="map-pin" size={15} />
-              {presence.busySessionId === session.id ? "Locating…" : "Check in"}
-            </Button>
-          ) : canCheckOut(session, now) ? (
+          {canCheckOut(session, now) ? (
             <Button
               size="sm"
               variant="outline"
@@ -222,7 +254,9 @@ export default function CoachSessionPage({ sessionId }: { sessionId: string }) {
 
       <SectionHeading
         title={`Attendance (${roster?.students.length ?? 0})`}
-        action={dirty ? { label: "Unsaved changes" } : queued ? { label: "Saved offline" } : undefined}
+        action={
+          dirty ? { label: "Unsaved changes" } : queued ? { label: "Saved offline" } : undefined
+        }
       />
       {loadError ? (
         <Notice
@@ -243,7 +277,11 @@ export default function CoachSessionPage({ sessionId }: { sessionId: string }) {
       {message ? <Notice tone={message.tone}>{message.text}</Notice> : null}
 
       {roster && roster.students.length === 0 ? (
-        <EmptyState icon="people" title="No students in this class" detail="No active students are enrolled in this batch." />
+        <EmptyState
+          icon="people"
+          title="No students in this class"
+          detail="No active students are enrolled in this batch."
+        />
       ) : roster ? (
         <ul className="space-y-2">
           {roster.students.map((student) => {
@@ -251,7 +289,7 @@ export default function CoachSessionPage({ sessionId }: { sessionId: string }) {
             return (
               <li key={student.studentId}>
                 <Panel as="div" className="p-3.5">
-                  <fieldset disabled={!editable}>
+                  <fieldset disabled={!editable || !checkedIn}>
                     <legend className="flex items-center gap-3 font-semibold">
                       <Initial name={student.studentName} />
                       {student.studentName}
@@ -264,11 +302,11 @@ export default function CoachSessionPage({ sessionId }: { sessionId: string }) {
                           <label
                             key={status}
                             htmlFor={id}
-                            className={`flex min-h-11 cursor-pointer items-center justify-center rounded-xl border text-[13px] font-semibold transition has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-accent ${
+                            className={`flex min-h-11 cursor-pointer items-center justify-center rounded-xl border text-[13px] font-semibold transition active:scale-95 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-accent ${
                               checked
                                 ? selectedStyles[status]
                                 : "border-line bg-white text-text-secondary hover:bg-surface-secondary"
-                            } ${editable ? "" : "cursor-not-allowed opacity-70"}`}
+                            } ${editable && checkedIn ? "" : "cursor-not-allowed opacity-70"}`}
                           >
                             <input
                               id={id}
@@ -277,7 +315,10 @@ export default function CoachSessionPage({ sessionId }: { sessionId: string }) {
                               value={status}
                               checked={checked}
                               onChange={() =>
-                                setAttendance((previous) => ({ ...previous, [student.studentId]: status }))
+                                setAttendance((previous) => ({
+                                  ...previous,
+                                  [student.studentId]: status,
+                                }))
                               }
                               className="sr-only"
                             />
@@ -295,36 +336,50 @@ export default function CoachSessionPage({ sessionId }: { sessionId: string }) {
         </ul>
       ) : null}
 
-      {roster && roster.students.length > 0 && editable ? (
-        <div className="sticky bottom-[calc(76px+env(safe-area-inset-bottom))] z-10 mt-4 rounded-2xl border border-line bg-white/95 p-3 shadow-[var(--shadow-elevated)] backdrop-blur">
-          <Button className="w-full" disabled={saving || !dirty} onClick={() => void handleSave()}>
-            {saving ? "Saving attendance…" : dirty ? "Save attendance" : "Attendance saved"}
-          </Button>
-        </div>
-      ) : null}
-
       {editable ? (
         <SessionProgress sessionId={session.id} students={roster?.students ?? []} />
       ) : null}
 
       {editable && roster ? (
-        <>
-          <SectionHeading title="Finish class" />
-          <Panel>
-            <p className="text-sm leading-6 text-text-secondary">
-              Complete the class after you’ve checked out and saved attendance for every student.
-              Once completed, attendance can only be corrected by the academy office.
-            </p>
-            <Button
-              variant="outline"
-              className="mt-4 w-full"
-              disabled={completing}
-              onClick={() => void handleComplete()}
-            >
-              {completing ? "Completing…" : "Mark class complete"}
-            </Button>
-          </Panel>
-        </>
+        <div className="sticky bottom-[calc(76px+env(safe-area-inset-bottom))] z-10 mt-4 rounded-2xl border border-line bg-white/95 p-3 shadow-[var(--shadow-elevated)] backdrop-blur">
+          {!checkedIn ? (
+            canCheckIn(session, now) ? (
+              <Button
+                className="w-full"
+                disabled={presence.busySessionId === session.id}
+                onClick={() => void presence.run(session, "check-in")}
+              >
+                <Icon name="map-pin" size={17} />
+                {presence.busySessionId === session.id ? "Checking your location…" : "Check in"}
+              </Button>
+            ) : (
+              <p className="px-1 py-2 text-center text-sm text-text-secondary">
+                {now < Date.parse(session.startsAt)
+                  ? `Check-in opens at ${formatTime(new Date(Date.parse(session.startsAt) - CHECK_IN_OPENS_MS).toISOString(), timeZone)}.`
+                  : "Check-in has closed for this class. Ask the academy office to record it."}
+              </p>
+            )
+          ) : (
+            <div className={roster.students.length ? "grid grid-cols-2 gap-2" : ""}>
+              {roster.students.length ? (
+                <Button
+                  variant="outline"
+                  disabled={saving || completing || !dirty}
+                  onClick={() => void handleSave()}
+                >
+                  {saving ? "Saving…" : dirty ? "Save attendance" : "Attendance saved"}
+                </Button>
+              ) : null}
+              <Button
+                className="w-full"
+                disabled={saving || completing}
+                onClick={() => void handleFinish()}
+              >
+                {completing ? "Finishing…" : "Finish class"}
+              </Button>
+            </div>
+          )}
+        </div>
       ) : null}
     </>
   );

@@ -299,8 +299,9 @@ export function createCoachClassQueries(db: Database) {
           session.geofenceLatitude,
           session.geofenceLongitude,
         );
-        if (distanceMeters > (session.geofenceRadiusMeters ?? 150) + 10)
-          throw new OperationsRepositoryError("COACH_OUTSIDE_GEOFENCE");
+        const radiusMeters = session.geofenceRadiusMeters ?? 150;
+        if (distanceMeters > radiusMeters + 10)
+          throw new OperationsRepositoryError("COACH_OUTSIDE_GEOFENCE", { distanceMeters, radiusMeters });
         // Coaches can check in during the 15 minutes before a scheduled class.
         if (input.now.getTime() < session.startsAt.getTime() - 15 * 60_000) {
           throw new OperationsRepositoryError("SESSION_NOT_OPEN");
@@ -419,7 +420,6 @@ export function createCoachClassQueries(db: Database) {
       academyId: string;
       sessionId: string;
       userId: string;
-      now: Date;
       records: { studentId: string; status: "present" | "absent" | "late" | "excused" }[];
     }) {
       return db.transaction(async (tx) => {
@@ -432,8 +432,6 @@ export function createCoachClassQueries(db: Database) {
         );
         if (roster.session.status !== "scheduled")
           throw new OperationsRepositoryError("SESSION_CLOSED");
-        if (input.now < roster.session.startsAt)
-          throw new OperationsRepositoryError("SESSION_NOT_STARTED");
         if (!roster.session.coachCheckedInAt)
           throw new OperationsRepositoryError("COACH_NOT_CHECKED_IN");
         const allowedStudents = new Set(roster.students.map((student) => student.studentId));
@@ -491,8 +489,8 @@ export function createCoachClassQueries(db: Database) {
 
     /**
      * Finishes a class: every student on the roster needs an attendance mark (a class with no
-     * enrolled students can be finished too), and the coach must have checked in. Also checks the
-     * coach out if they skipped that step. One transaction, after locking the class.
+     * enrolled students can be finished too), and the coach must have checked in. Also checks out
+     * every coach still checked in (a batch can have two). One transaction, after locking the class.
      */
     async completeSession(academyId: string, sessionId: string, userId: string, now = new Date()) {
       return db.transaction(async (tx) => {
@@ -512,7 +510,6 @@ export function createCoachClassQueries(db: Database) {
             and(
               eq(coachSessionPresence.academyId, academyId),
               eq(coachSessionPresence.sessionId, sessionId),
-              eq(coachSessionPresence.coachId, userId),
               isNull(coachSessionPresence.checkedOutAt),
             ),
           );

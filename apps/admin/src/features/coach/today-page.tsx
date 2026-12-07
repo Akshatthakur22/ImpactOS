@@ -1,9 +1,11 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icon";
+import { InstallNudge } from "@/features/pwa/install-card";
 import { StatusBadge } from "@/components/ui/status-badge";
 import {
   EmptyState,
@@ -23,6 +25,7 @@ export default function CoachTodayPage() {
   const { user, timeZone, sessions, announcements, loading, refresh } = useCoach();
   const now = useNow();
   const presence = usePresenceAction();
+  const router = useRouter();
   const [refreshing, setRefreshing] = useState(false);
   const firstName = user.displayName.split(" ")[0];
 
@@ -57,6 +60,7 @@ export default function CoachTodayPage() {
 
   return (
     <>
+      <InstallNudge />
       <PageHeading
         title={`Hello, ${firstName}`}
         description={formatLongToday(timeZone)}
@@ -112,7 +116,9 @@ export default function CoachTodayPage() {
           <Button
             className="mt-4 w-full"
             disabled={presence.busySessionId === checkInReady.id}
-            onClick={() => void presence.run(checkInReady, "check-in")}
+            onClick={async () => {
+              if (await presence.run(checkInReady, "check-in")) router.push(`/coach/classes/${checkInReady.id}`);
+            }}
           >
             <Icon name="map-pin" size={17} />
             {presence.busySessionId === checkInReady.id ? "Checking your location…" : "Check in"}
@@ -137,7 +143,11 @@ export default function CoachTodayPage() {
             </p>
             <p className="mt-4 flex items-center justify-between border-t border-line pt-3 text-sm">
               <span className="text-text-secondary">
-                {next.coachCheckedInAt ? "You’re checked in" : "Check-in opens 15 min before"}
+                {next.coachCheckedInAt
+                  ? "You’re checked in"
+                  : canCheckIn(next, now)
+                    ? "Check-in is open"
+                    : "Check-in opens 15 min before"}
               </span>
               <span className="flex items-center gap-1 font-semibold text-accent">
                 Open class <Icon name="chevron-right" size={16} />

@@ -73,7 +73,7 @@ export default function ResetPasswordPage() {
         )}
         <Link
           href="/login"
-          className="mt-6 inline-flex text-sm font-semibold text-accent hover:underline"
+          className="mt-6 inline-flex min-h-11 items-center text-sm font-semibold text-accent hover:underline"
         >
           Back to sign in
         </Link>

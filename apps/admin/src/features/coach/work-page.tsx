@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo } from "react";
+import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icon";
 import { PageHeading, Panel, SectionHeading, Spinner } from "@/features/portal/portal-ui";
@@ -14,6 +15,7 @@ export default function CoachWorkPage() {
   const { sessions, timeZone, loading } = useCoach();
   const now = useNow();
   const presence = usePresenceAction();
+  const router = useRouter();
 
   const today = useMemo(
     () => sessions.filter((session) => sameAcademyDay(session.startsAt, timeZone, new Date(now))),
@@ -56,7 +58,9 @@ export default function CoachWorkPage() {
           <Button
             className="mt-4 w-full"
             disabled={presence.busySessionId === ready.id}
-            onClick={() => void presence.run(ready, "check-in")}
+            onClick={async () => {
+              if (await presence.run(ready, "check-in")) router.push(`/coach/classes/${ready.id}`);
+            }}
           >
             <Icon name="map-pin" size={17} />
             {presence.busySessionId === ready.id ? "Checking your location…" : `Check in to ${ready.batchName}`}

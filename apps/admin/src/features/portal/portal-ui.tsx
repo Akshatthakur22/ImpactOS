@@ -84,7 +84,10 @@ export function SectionHeading({
       <h2 className="text-[17px] font-semibold tracking-[-0.015em]">{title}</h2>
       {action ? (
         "href" in action ? (
-          <Link href={action.href} className="text-sm font-semibold text-accent hover:underline">
+          <Link
+            href={action.href}
+            className="-my-3 -mr-2 inline-flex min-h-11 items-center px-2 text-sm font-semibold text-accent hover:underline"
+          >
             {action.label}
           </Link>
         ) : (
@@ -133,7 +136,7 @@ export function Notice({
   return (
     <div
       role={tone === "error" ? "alert" : "status"}
-      className={cn("mb-4 flex items-start gap-3 rounded-2xl border px-4 py-3 text-sm", styles)}
+      className={cn("sd-rise mb-4 flex items-start gap-3 rounded-2xl border px-4 py-3 text-sm", styles)}
     >
       {/* Saved and failed get the brand's success and error animations; they play once. */}
       {tone === "success" ? (

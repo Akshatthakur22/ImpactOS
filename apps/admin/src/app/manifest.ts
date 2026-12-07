@@ -9,7 +9,6 @@ export default function manifest(): MetadataRoute.Manifest {
     start_url: "/",
     scope: "/",
     display: "standalone",
-    orientation: "portrait",
     // The Android launch screen: the app icon on Ink, continued by the in-app launch screen.
     background_color: "#101820",
     theme_color: "#FFFFFF",

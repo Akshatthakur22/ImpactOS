@@ -47,13 +47,19 @@ function formatDate(value: Date) {
 
 const SIGNATURE = "Sport Desk";
 
+/** The install page on the same site as the email's link, e.g. https://site/install. */
+function installTip(url: string, why: string) {
+  const site = URL.canParse(url) ? new URL(url).origin : null;
+  return `Tip: add Sport Desk to your phone’s home screen and allow notifications ${why}.${site ? ` Steps: ${site}/install` : ""}`;
+}
+
 export function guardianInviteEmail(invite: GuardianInviteEmail): EmailMessage {
   const academy = invite.academyName?.trim() || "Your academy";
   const subject = `${academy} invited you to Sport Desk`;
   const intro = `Hi ${invite.guardianName.trim() || "there"},`;
   const body = `${academy} uses Sport Desk to keep parents up to date. Accept the invite to see your child’s classes, attendance, progress and academy notices in one place.`;
   const expiry = `This invite is for ${invite.email} and works once. It expires on ${formatDate(invite.expiresAt)}.`;
-  const tip = "Tip: after signing in, add Sport Desk to your phone’s home screen and allow notifications so you never miss a notice.";
+  const tip = installTip(invite.inviteUrl, "so you never miss a notice");
   const footer = "If you weren’t expecting this, you can ignore this email.";
   return {
     to: invite.email,
@@ -79,7 +85,7 @@ export function accountWelcomeEmail(input: AccountWelcomeEmail & { signInUrl: st
       ? `${academy} added you as a coach on Sport Desk. Sign in to see your classes for the day, check in at your facility, take attendance and share progress with parents.`
       : `${academy} added you to its Sport Desk workspace. Sign in to start working with the academy team.`;
   const how = `Sign in with ${input.email} and the temporary password your academy gave you. To choose your own, tap “Forgot password” on the sign-in page.`;
-  const tip = "Tip: add Sport Desk to your phone’s home screen and allow notifications to get class updates.";
+  const tip = installTip(input.signInUrl, "to get class updates");
   const footer = "If you weren’t expecting this, let your academy know.";
   return {
     to: input.email,

@@ -1,12 +1,14 @@
 "use client";
 
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { BrandError, BrandSplash } from "@/components/brand/animations";
 import { Input } from "@/components/ui/input";
 import { FormField } from "@/components/forms/form-field";
+import { Icon } from "@/components/ui/icon";
+import { useInstallState } from "@/features/pwa/install-prompt";
 import { useAuth } from "@/hooks/use-auth";
 import { homePathForRole } from "@/lib/role-home";
 import { LOGIN_EMAIL_HINT_KEY } from "@/lib/login-hints";
@@ -14,8 +16,11 @@ import { LOGIN_EMAIL_HINT_KEY } from "@/lib/login-hints";
 export default function LoginPage() {
   const router = useRouter();
   const { login, loading, user } = useAuth();
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
+  const install = useInstallState();
+  // The fields are read on submit, not held in state: text typed before the page finishes loading
+  // on a slow phone would otherwise be reset by the first re-render.
+  const emailRef = useRef<HTMLInputElement>(null);
+  const passwordRef = useRef<HTMLInputElement>(null);
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
@@ -30,7 +35,7 @@ export default function LoginPage() {
       setNotice("Parent access is ready. Sign in with the password you just chose.");
       try {
         const hint = window.sessionStorage.getItem(LOGIN_EMAIL_HINT_KEY);
-        if (hint) setEmail(hint);
+        if (hint && emailRef.current) emailRef.current.value = hint;
         window.sessionStorage.removeItem(LOGIN_EMAIL_HINT_KEY);
       } catch {
         // Storage can be unavailable in private browsing.
@@ -47,7 +52,7 @@ export default function LoginPage() {
     setError(null);
     setSubmitting(true);
     try {
-      const signedIn = await login(email, password);
+      const signedIn = await login(emailRef.current?.value ?? "", passwordRef.current?.value ?? "");
       router.replace(homePathForRole(signedIn.role));
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : "Could not sign in.");
@@ -107,8 +112,7 @@ export default function LoginPage() {
                 type="email"
                 required
                 maxLength={254}
-                value={email}
-                onChange={(event) => setEmail(event.target.value)}
+                ref={emailRef}
                 placeholder="you@academy.com"
               />
             </FormField>
@@ -119,8 +123,7 @@ export default function LoginPage() {
                 type="password"
                 required
                 maxLength={256}
-                value={password}
-                onChange={(event) => setPassword(event.target.value)}
+                ref={passwordRef}
                 placeholder="Enter your password"
               />
             </FormField>
@@ -159,6 +162,15 @@ export default function LoginPage() {
               Have a parent invite code?
             </Link>
           </p>
+          {install.kind !== "installed" ? (
+            <Link
+              href="/install"
+              className="mt-6 flex min-h-11 items-center justify-center gap-2 rounded-xl border border-line text-sm font-semibold hover:bg-surface-secondary"
+            >
+              <Icon name="download" size={17} className="text-accent" />
+              Install the app on your phone
+            </Link>
+          ) : null}
         </div>
       </section>
     </main>
