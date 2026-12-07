@@ -44,13 +44,13 @@ export default function CoachStudentPage({ studentId }: { studentId: string }) {
       const [feedbackResult, historyResult] = await Promise.all([
         request(
           `/coach/students/${studentId}/feedback`,
-          z.object({ feedback: CoachStudentFeedbackSchema.array() }),
+          z.object({ entries: CoachStudentFeedbackSchema.array() }),
         ),
         request(`/coach/students/${studentId}/history`, CoachStudentHistorySchema),
       ]);
-      setFeedback(feedbackResult.feedback);
+      setFeedback(feedbackResult.entries);
       setHistory(historyResult);
-      const thisWeek = feedbackResult.feedback.find((item) => item.weekOf === weekOf);
+      const thisWeek = feedbackResult.entries.find((item) => item.weekOf === weekOf);
       setPerformance(thisWeek?.performance ?? "");
       setGuidance(thisWeek?.guidance ?? "");
     } catch (caught) {
@@ -124,8 +124,8 @@ export default function CoachStudentPage({ studentId }: { studentId: string }) {
       <Panel>
         <form className="space-y-4" onSubmit={handleSubmit}>
           <p className="text-sm leading-6 text-text-secondary">
-            Weekly notes are for coaches and the academy, and aren’t shared with the family. To
-            share progress with a parent, add it from a class.
+            Weekly notes are private to you and aren’t shared with the family. To share progress
+            with a parent, add it from a class.
           </p>
           <FormField label="Performance" htmlFor="feedback-performance">
             <TextArea

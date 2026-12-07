@@ -12,7 +12,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { FormField } from "@/components/forms/form-field";
 import { StatusBadge } from "@/components/ui/status-badge";
-import { errorText } from "@/lib/portal-api";
+import { errorText, ignoreResponse } from "@/lib/portal-api";
 import { Notice, Panel, SectionHeading, TextArea } from "@/features/portal/portal-ui";
 import { useCoach } from "./coach-provider";
 
@@ -74,7 +74,7 @@ export function SessionProgress({
     }
     setSaving(true);
     try {
-      await request(`/coach/sessions/${sessionId}/progress`, ProgressEntrySchema, {
+      await request(`/coach/sessions/${sessionId}/progress`, ignoreResponse, {
         method: "POST",
         body: JSON.stringify(input.data),
       });
@@ -100,75 +100,81 @@ export function SessionProgress({
     <>
       <SectionHeading title="Student progress" />
       <Panel>
-        <form className="space-y-4" onSubmit={handleSubmit}>
-          <FormField label="Student" htmlFor="progress-student">
-            <select
-              id="progress-student"
-              required
-              value={studentId}
-              onChange={(event) => setStudentId(event.target.value)}
-              className="student-select flex h-11 w-full rounded-xl border border-line bg-white px-3.5 text-sm text-foreground shadow-sm outline-none focus:border-accent"
+        {/* Closed by default: most classes need attendance only, so the form stays out of the way. */}
+        <details>
+          <summary className="flex min-h-11 cursor-pointer items-center font-semibold text-accent">
+            Add a progress note
+          </summary>
+          <form className="mt-3 space-y-4" onSubmit={handleSubmit}>
+            <FormField label="Student" htmlFor="progress-student">
+              <select
+                id="progress-student"
+                required
+                value={studentId}
+                onChange={(event) => setStudentId(event.target.value)}
+                className="student-select flex h-11 w-full rounded-xl border border-line bg-white px-3.5 text-sm text-foreground shadow-sm outline-none focus:border-accent"
+              >
+                <option value="">Choose a student</option>
+                {students.map((student) => (
+                  <option key={student.studentId} value={student.studentId}>
+                    {student.studentName}
+                  </option>
+                ))}
+              </select>
+            </FormField>
+            <FormField label="Skill or assessment" htmlFor="progress-name">
+              <Input
+                id="progress-name"
+                required
+                maxLength={100}
+                value={assessmentName}
+                onChange={(event) => setAssessmentName(event.target.value)}
+                placeholder="For example, 50 m sprint or forehand rally"
+              />
+            </FormField>
+            <FormField label="Result (optional)" htmlFor="progress-value">
+              <Input
+                id="progress-value"
+                maxLength={120}
+                value={value}
+                onChange={(event) => setValue(event.target.value)}
+                placeholder="For example, 8.4 s or 12 in a row"
+              />
+            </FormField>
+            <FormField label="Note (optional)" htmlFor="progress-note">
+              <TextArea
+                id="progress-note"
+                rows={3}
+                maxLength={1000}
+                value={coachNote}
+                onChange={(event) => setCoachNote(event.target.value)}
+                placeholder="What went well and what to work on next"
+              />
+            </FormField>
+            <label
+              htmlFor="progress-share"
+              className="flex cursor-pointer items-start gap-3 rounded-xl border border-line bg-surface-secondary p-3.5 text-sm leading-6"
             >
-              <option value="">Choose a student</option>
-              {students.map((student) => (
-                <option key={student.studentId} value={student.studentId}>
-                  {student.studentName}
-                </option>
-              ))}
-            </select>
-          </FormField>
-          <FormField label="Skill or assessment" htmlFor="progress-name">
-            <Input
-              id="progress-name"
-              required
-              maxLength={100}
-              value={assessmentName}
-              onChange={(event) => setAssessmentName(event.target.value)}
-              placeholder="For example, 50 m sprint or forehand rally"
-            />
-          </FormField>
-          <FormField label="Result (optional)" htmlFor="progress-value">
-            <Input
-              id="progress-value"
-              maxLength={120}
-              value={value}
-              onChange={(event) => setValue(event.target.value)}
-              placeholder="For example, 8.4 s or 12 in a row"
-            />
-          </FormField>
-          <FormField label="Note (optional)" htmlFor="progress-note">
-            <TextArea
-              id="progress-note"
-              rows={3}
-              maxLength={1000}
-              value={coachNote}
-              onChange={(event) => setCoachNote(event.target.value)}
-              placeholder="What went well and what to work on next"
-            />
-          </FormField>
-          <label
-            htmlFor="progress-share"
-            className="flex cursor-pointer items-start gap-3 rounded-xl border border-line bg-surface-secondary p-3.5 text-sm leading-6"
-          >
-            <input
-              id="progress-share"
-              type="checkbox"
-              checked={parentVisible}
-              onChange={(event) => setParentVisible(event.target.checked)}
-              className="mt-1 h-4 w-4 shrink-0 accent-[var(--accent)]"
-            />
-            <span>
-              <span className="font-semibold">Share with the family</span>
-              <span className="block text-text-secondary">
-                The student’s parent or guardian can see this entry and gets a notification.
+              <input
+                id="progress-share"
+                type="checkbox"
+                checked={parentVisible}
+                onChange={(event) => setParentVisible(event.target.checked)}
+                className="mt-1 h-4 w-4 shrink-0 accent-[var(--accent)]"
+              />
+              <span>
+                <span className="font-semibold">Share with the family</span>
+                <span className="block text-text-secondary">
+                  The student’s parent or guardian can see this entry and gets a notification.
+                </span>
               </span>
-            </span>
-          </label>
-          {message ? <Notice tone={message.tone}>{message.text}</Notice> : null}
-          <Button type="submit" className="w-full" disabled={saving || students.length === 0}>
-            {saving ? "Saving progress…" : "Save progress"}
-          </Button>
-        </form>
+            </label>
+            {message ? <Notice tone={message.tone}>{message.text}</Notice> : null}
+            <Button type="submit" className="w-full" disabled={saving || students.length === 0}>
+              {saving ? "Saving progress…" : "Save progress"}
+            </Button>
+          </form>
+        </details>
       </Panel>
 
       {entries.length ? (

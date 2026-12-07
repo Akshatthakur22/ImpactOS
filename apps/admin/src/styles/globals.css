@@ -292,6 +292,10 @@ button:disabled {
 .sd-fade-in {
   animation: sd-fade-in 0.2s ease-out both;
 }
+/* Pages, messages and prompts settle in quickly; never long enough to slow anyone down. */
+.sd-rise {
+  animation: sd-rise 0.22s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
 /* App-open intro (components/brand/launch-intro.tsx), shown only while <html data-launch>. */
 #sd-launch {
   display: none;
@@ -377,6 +381,10 @@ html[data-launch] #sd-launch {
 @keyframes sd-fade-in {
   from { opacity: 0; }
   to { opacity: 1; }
+}
+@keyframes sd-rise {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: none; }
 }
 
 @media (prefers-reduced-motion: reduce) {

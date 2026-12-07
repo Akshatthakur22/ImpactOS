@@ -44,8 +44,14 @@ export function isAppleMobile() {
     (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
 }
 
+/** Built-in browsers of social apps (Facebook, Instagram, Android web views) can't install web apps. */
+export function isInAppBrowser() {
+  return /FBAN|FBAV|FB_IAB|Instagram|Line\/|Snapchat|; wv\)/i.test(navigator.userAgent);
+}
+
 type InstallState =
   | { kind: "installed" }
+  | { kind: "in-app" }
   | { kind: "prompt"; install: () => Promise<void> }
   | { kind: "ios" }
   | { kind: "manual" };
@@ -54,10 +60,11 @@ let cachedState: InstallState = { kind: "manual" };
 let cachedKey = "";
 
 function snapshot(): InstallState {
-  const key = `${isStandalone()}|${Boolean(deferredPrompt)}|${isAppleMobile()}`;
+  const key = `${isStandalone()}|${Boolean(deferredPrompt)}|${isAppleMobile()}|${isInAppBrowser()}`;
   if (key === cachedKey) return cachedState;
   cachedKey = key;
   if (isStandalone()) cachedState = { kind: "installed" };
+  else if (isInAppBrowser()) cachedState = { kind: "in-app" };
   else if (deferredPrompt) {
     const promptEvent = deferredPrompt;
     cachedState = {

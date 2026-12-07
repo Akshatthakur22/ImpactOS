@@ -66,7 +66,13 @@ function translateError(error: unknown): never {
       );
     }
     if (error.code === "COACH_OUTSIDE_GEOFENCE") {
-      throw new OperationsError(403, error.code, "You appear to be outside the class location.");
+      const meters = Math.round(error.geofence?.distanceMeters ?? 0);
+      const away = meters < 1000 ? `${meters} m` : `${(meters / 1000).toFixed(1)} km`;
+      throw new OperationsError(
+        403,
+        error.code,
+        `You’re about ${away} from this class’s facility. Check-in works within ${error.geofence?.radiusMeters ?? 150} m. If you are at the facility, ask the academy office to check its location.`,
+      );
     }
     if (error.code === "SESSION_NOT_RESCHEDULABLE") {
       throw new OperationsError(
@@ -471,7 +477,7 @@ export function createOperationsService(
       input: RecordAttendanceRequest & { academyId: string; sessionId: string; userId: string },
     ) {
       try {
-        const records = await repository.recordAttendance({ ...input, now: now() });
+        const records = await repository.recordAttendance(input);
         return records.map((record) => ({ ...record, recordedAt: isoDate(record.recordedAt) }));
       } catch (error) {
         translateError(error);

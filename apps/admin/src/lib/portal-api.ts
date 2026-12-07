@@ -88,7 +88,11 @@ export function usePortalRequest(): PortalRequest {
       if (typeof body !== "object" || body === null || !("data" in body)) {
         throw new Error("The academy server returned an unexpected response.");
       }
-      return schema.parse(body.data);
+      try {
+        return schema.parse(body.data);
+      } catch (error) {
+        throw new Error("The academy server returned an unexpected response.", { cause: error });
+      }
     },
     [refreshSession],
   );

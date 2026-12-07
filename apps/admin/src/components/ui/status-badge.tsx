@@ -21,7 +21,7 @@ const tones: Record<string, string> = {
 
 export function StatusBadge({ status, label }: { status: string; label?: string }) {
   return (
-    <span className={`inline-flex min-h-6 items-center rounded-full px-2.5 text-[10px] font-semibold capitalize tracking-[0.01em] ${tones[status.toLowerCase()] ?? "bg-[#f0f2f0] text-[#6e7973]"}`}>
+    <span className={`inline-flex min-h-6 items-center rounded-full px-2.5 text-xs font-semibold capitalize ${tones[status.toLowerCase()] ?? "bg-[#f0f2f0] text-[#6e7973]"}`}>
       {label ?? status.replaceAll("_", " ")}
     </span>
   );

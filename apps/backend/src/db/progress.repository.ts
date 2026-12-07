@@ -19,7 +19,11 @@ import {
 
 export class ProgressRepositoryError extends Error {
   constructor(
-    readonly code: "STUDENT_NOT_IN_SESSION" | "COACH_NOT_ASSIGNED" | "STUDENT_NOT_ASSIGNED",
+    readonly code:
+      | "STUDENT_NOT_IN_SESSION"
+      | "COACH_NOT_ASSIGNED"
+      | "STUDENT_NOT_ASSIGNED"
+      | "SESSION_CANCELLED",
   ) {
     super(code);
   }
@@ -204,7 +208,7 @@ export function createProgressRepository(db: Database) {
       input: RecordProgressRequest & { academyId: string; sessionId: string; coachId: string },
     ) {
       const [context] = await db
-        .select({ batchId: trainingSessions.batchId })
+        .select({ status: trainingSessions.status })
         .from(trainingSessions)
         .innerJoin(
           batchCoaches,
@@ -238,6 +242,7 @@ export function createProgressRepository(db: Database) {
         )
         .limit(1);
       if (!context) throw new ProgressRepositoryError("STUDENT_NOT_IN_SESSION");
+      if (context.status === "cancelled") throw new ProgressRepositoryError("SESSION_CANCELLED");
       const [entry] = await db
         .insert(progressEntries)
         .values({

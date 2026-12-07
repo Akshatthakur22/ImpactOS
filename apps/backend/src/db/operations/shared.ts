@@ -21,6 +21,7 @@ export class OperationsRepositoryError extends Error {
       | "COACH_NOT_CHECKED_IN"
       | "BRANCH_LOCATION_NOT_CONFIGURED"
       | "COACH_OUTSIDE_GEOFENCE",
+    readonly geofence?: { distanceMeters: number; radiusMeters: number },
   ) {
     super(code);
     this.name = "OperationsRepositoryError";
